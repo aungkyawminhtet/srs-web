@@ -116,15 +116,10 @@ export const authOptions: NextAuthOptions = {
         token.accessToken = user.accessToken;
       }
 
-      // Sync Google OAuth sign-ups / logins directly into MongoDB
+      // Sync Google OAuth sign-ups / logins directly into MongoDB (new accounts default to student)
       if (account?.provider === "google" && token.email) {
         const lowerEmail = token.email.toLowerCase().trim();
-        const defaultRole =
-          lowerEmail.includes("admin") || lowerEmail.endsWith("@srs-admin.com")
-            ? "admin"
-            : lowerEmail.includes("instructor") || lowerEmail.includes("teacher")
-            ? "instructor"
-            : "student";
+        const defaultRole = "student";
 
         try {
           const res = await fetch(`${API_BASE_URL}/auth/oauth`, {

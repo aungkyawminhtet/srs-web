@@ -68,8 +68,7 @@ export function AdminSidebar() {
 
   const allWorkspaceNav = [
     { label: "Overview", href: "/admin", icon: LayoutDashboard },
-    { label: "Role management", href: "/admin/roles", icon: ShieldCheck },
-    { label: "Students & families", href: "/admin/students", icon: Users },
+    { label: "User management", href: "/admin/students", icon: Users },
     { label: "Tutors", href: "/admin/tutors", icon: GraduationCap },
     { label: "Lessons", href: "/admin/lessons", icon: Calendar },
     { label: "Programs", href: "/admin/programs", icon: BookOpen },
@@ -100,8 +99,12 @@ export function AdminSidebar() {
     if (href === "/admin") {
       return pathname === "/admin";
     }
-    if (href === "/admin/roles") {
-      return pathname.startsWith("/admin/roles") || pathname.startsWith("/admin/team");
+    if (href === "/admin/students") {
+      return (
+        pathname.startsWith("/admin/students") ||
+        pathname.startsWith("/admin/roles") ||
+        pathname.startsWith("/admin/team")
+      );
     }
     return pathname.startsWith(href);
   };

@@ -47,7 +47,10 @@ export function useUpdateStudentMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.students.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.staff.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.auth.profile });
       broadcastDbSync("students");
+      broadcastDbSync("staff");
     },
   });
 }

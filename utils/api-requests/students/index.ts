@@ -1,5 +1,5 @@
 import { apiRequest } from "@/utils/axios";
-import type { StudentListItem } from "@/lib/api/types";
+import type { AccountRole, StudentListItem } from "@/lib/api/types";
 
 export interface CreateStudentPayload {
   name: string;
@@ -19,13 +19,16 @@ export interface UpdateStudentPayload {
   grade?: string;
   avatar?: string;
   enrolledCourses?: string[];
+  role?: AccountRole;
   status?: "active" | "inactive" | "suspended";
 }
 
 export interface StudentsFilterParams {
   search?: string;
   grade?: string;
+  role?: string;
   status?: string;
+  scope?: "users" | "students";
 }
 
 /**

@@ -138,13 +138,13 @@ export default function AdminOverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canManageRoles && (
+          {canReadStudents && (
             <Link
-              href="/admin/roles"
+              href="/admin/students"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#0A5C4C]" />
-              <span>Role Management</span>
+              <Users className="w-3.5 h-3.5 text-[#0A5C4C]" />
+              <span>User Management</span>
             </Link>
           )}
           {canAccessAdminPath(activeRole, "/admin/programs") && (
@@ -213,64 +213,6 @@ export default function AdminOverviewPage() {
           );
         })}
       </div>
-
-      {/* Account & Role Management Quick Overview (Administrator Only) */}
-      {canManageRoles && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-[#0B1E2B]">
-                  Account &amp; Role Management
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Manage Administrator, Academic Coordinator, Finance Manager, and Content Manager access levels
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href="/admin/roles"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold shadow-xs transition-all"
-            >
-              <span>Manage Roles &amp; Staff</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {ADMIN_WORKSPACE_ROLES.map((rKey) => {
-              const def = STAFF_ROLE_DEFINITIONS[rKey];
-              const count = (staffAccounts ?? []).filter((s) => s.role === rKey).length;
-              return (
-                <Link
-                  key={rKey}
-                  href="/admin/roles"
-                  className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-[#0A5C4C]/40 transition-all"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <Badge
-                      variant="outline"
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${def.badgeClass}`}
-                    >
-                      {def.label}
-                    </Badge>
-                    <span className="text-base font-black text-[#0B1E2B] font-display">
-                      {count}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 line-clamp-1">
-                    {def.scopeSummary}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Recent Enrollments Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">

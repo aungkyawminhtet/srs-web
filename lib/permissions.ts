@@ -47,10 +47,10 @@ export const STAFF_ROLE_DEFINITIONS: Record<StaffRole, StaffRoleDefinition> = {
     scopeSummary: "All 17 modules + Staff Role Management",
     moduleBadges: [
       "All Modules",
-      "Team & Roles",
+      "User management",
       "Payments",
       "Programs & Subjects",
-      "Students & Tutors",
+      "Tutors",
       "Audit Logs",
     ],
     allowedPaths: ["*"],
@@ -68,7 +68,7 @@ export const STAFF_ROLE_DEFINITIONS: Record<StaffRole, StaffRoleDefinition> = {
     moduleBadges: [
       "Overview",
       "Lessons",
-      "Students & families",
+      "User management",
       "Tutors",
       "Consultations",
       "Scheduling",
@@ -141,6 +141,50 @@ export const STAFF_ROLE_DEFINITIONS: Record<StaffRole, StaffRoleDefinition> = {
     ],
   },
 };
+
+export type ManageableAccountRole = "student" | StaffRole;
+
+export const MANAGEABLE_ACCOUNT_ROLES: readonly ManageableAccountRole[] = [
+  "student",
+  "admin",
+  "coordinator",
+  "finance_manager",
+  "content_manager",
+] as const;
+
+export interface AccountRoleMeta {
+  role: ManageableAccountRole;
+  label: string;
+  shortLabel: string;
+  levelLabel: string;
+  badgeClass: string;
+  description: string;
+  scopeSummary: string;
+  moduleBadges: string[];
+}
+
+export const STUDENT_ROLE_META: AccountRoleMeta = {
+  role: "student",
+  label: "Student",
+  shortLabel: "Student",
+  levelLabel: "Default Registered Account",
+  badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+  description:
+    "Default role assigned to every newly registered account. Accesses the student learning dashboard, enrolled courses, schedule, assignments, and billing.",
+  scopeSummary: "Student Portal (My Learning, Schedule, Assignments & Billing)",
+  moduleBadges: ["Student Dashboard", "My Learning", "Schedule", "Assignments", "Library", "Billing"],
+};
+
+export function getAccountRoleMeta(role?: string | null): AccountRoleMeta {
+  const normalized = (role || "student").toLowerCase();
+  if (normalized === "student") {
+    return STUDENT_ROLE_META;
+  }
+  if (normalized in STAFF_ROLE_DEFINITIONS) {
+    return STAFF_ROLE_DEFINITIONS[normalized as StaffRole];
+  }
+  return STUDENT_ROLE_META;
+}
 
 export function isAdminWorkspaceRole(role?: string | null): boolean {
   if (!role) return false;

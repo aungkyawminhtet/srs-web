@@ -392,15 +392,16 @@ export const libraryApi = {
 // ==========================================
 export interface StudentRecord {
   _id: string;
-  studentId: string;
+  studentId?: string;
   name: string;
   email: string;
   phone?: string;
   grade?: string;
   avatar?: string;
-  role?: "student" | string;
+  role?: "student" | "admin" | "coordinator" | "finance_manager" | "content_manager";
+  status?: "active" | "suspended";
   createdAt: string;
-  enrolledCourses?: Array<{ _id: string; title: string; subject: string }>;
+  enrolledCourses?: Array<{ _id: string; title: string; subject?: string }>;
 }
 
 export const studentsApi = {

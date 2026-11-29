@@ -16,7 +16,7 @@ import { HeaderPreferencesAndProfile } from "@/components/shared/HeaderPreferenc
 
 const ADMIN_LABELS: Record<string, string> = {
   lessons: "Lessons",
-  students: "Students & families",
+  students: "User management",
   tutors: "Tutors",
   consultations: "Consultations",
   programs: "Programs",
@@ -29,8 +29,8 @@ const ADMIN_LABELS: Record<string, string> = {
   attendance: "Attendance & progress",
   communications: "Communications",
   website: "Website content",
-  roles: "Role management",
-  team: "Role management",
+  roles: "User management",
+  team: "User management",
   activity: "Activity history",
   settings: "Settings",
 };

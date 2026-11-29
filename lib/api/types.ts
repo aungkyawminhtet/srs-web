@@ -226,12 +226,19 @@ export interface LibraryItem {
   createdAt?: string;
 }
 
+export type AccountRole =
+  | "student"
+  | "admin"
+  | "coordinator"
+  | "finance_manager"
+  | "content_manager";
+
 export interface StudentListItem {
   _id: string;
-  studentId: string;
+  studentId?: string;
   name: string;
   email: string;
-  role: "student";
+  role: AccountRole;
   grade?: string;
   phone?: string;
   avatar?: string;
