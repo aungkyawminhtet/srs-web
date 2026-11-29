@@ -1,29 +1,33 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Navbar } from "@/components/home/Navbar";
 import { Footer } from "@/components/home/Footer";
 import { ConsultationBanner } from "@/components/shared/ConsultationBanner";
 import { ProgramCard } from "@/components/shared/ProgramCard";
 import { TutorCard } from "@/components/shared/TutorCard";
-import { SUBJECTS, PROGRAMS, TUTORS, SubjectItem } from "@/lib/data";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useSubjectDetailQuery,
+  useProgramsQuery,
+  useTutorsQuery,
+} from "@/hooks/api";
 import {
   ArrowLeft,
   ArrowUpRight,
   BookOpen,
   Calculator,
-  Check,
   CheckCircle2,
   Code2,
-  Compass,
+  Dna,
   FlaskConical,
   GraduationCap,
-  HelpCircle,
-  Lightbulb,
   Sparkles,
   Target,
   TrendingUp,
-  Users,
+  AlertCircle,
 } from "lucide-react";
 
 const iconMap: Record<string, React.ElementType> = {
@@ -34,39 +38,94 @@ const iconMap: Record<string, React.ElementType> = {
   Target,
   GraduationCap,
   TrendingUp,
+  Dna,
+  Sparkles,
 };
 
-interface SubjectPageProps {
-  params: Promise<{
-    id: string;
-  }>;
-}
+export default function SubjectDetailPage() {
+  const params = useParams();
+  const id = (params?.id as string) || "";
 
-export function generateStaticParams() {
-  return SUBJECTS.map((subject) => ({
-    id: subject.id,
-  }));
-}
+  const { data: subject, isLoading } = useSubjectDetailQuery(id);
+  const { data: allPrograms, isLoading: isProgramsLoading } = useProgramsQuery();
+  const { data: allTutors } = useTutorsQuery();
 
-export default async function SubjectDetailPage({ params }: SubjectPageProps) {
-  const resolvedParams = await params;
-  const subject = SUBJECTS.find((s) => s.id === resolvedParams.id);
-
-  if (!subject) {
-    notFound();
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#FBFBFA]">
+        <Navbar />
+        <main className="flex-1 py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <Skeleton className="h-6 w-40" />
+            <div className="bg-white rounded-3xl p-8 border border-slate-200 space-y-4">
+              <Skeleton className="h-12 w-1/2" />
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Skeleton className="h-64 rounded-3xl" />
+              <Skeleton className="h-64 rounded-3xl" />
+              <Skeleton className="h-64 rounded-3xl" />
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
   }
 
-  const IconComponent = iconMap[subject.iconName] || BookOpen;
+  if (!subject) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#FBFBFA]">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center py-20 px-4">
+          <div className="bg-white rounded-3xl p-10 border border-slate-200/80 shadow-2xs text-center max-w-md space-y-4">
+            <AlertCircle className="w-10 h-10 text-slate-400 mx-auto" />
+            <h1 className="text-2xl font-black text-[#0B1E2B] font-display">
+              Subject Not Found
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              This subject does not exist or has been removed from the catalog.
+            </p>
+            <Link
+              href="/subjects"
+              className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483b] text-white text-xs font-bold px-5 py-2.5 rounded-full"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to all subjects</span>
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
-  // Filter programs matching this subject
-  const subjectPrograms = PROGRAMS.filter(
-    (p) => p.subjectId === subject.id || subject.programIds.includes(p.id)
-  );
+  const subjectTitle = subject.name || subject.title || "Academic Subject";
+  const IconComponent =
+    iconMap[subject.icon || subject.iconName || ""] || BookOpen;
+  const subKey = subjectTitle.toLowerCase();
+  const codeKey = (subject.code || "").toLowerCase();
 
-  // Filter tutors specialized in this subject
-  const specializedTutors = TUTORS.filter((t) =>
-    subject.tutorIds.includes(t.id)
-  );
+  // Live programs matching this subject
+  const subjectPrograms = (allPrograms ?? []).filter((p) => {
+    const pSub = (p.subject || p.curriculum || "").toLowerCase();
+    return (
+      pSub === subKey ||
+      pSub.includes(subKey) ||
+      subKey.includes(pSub) ||
+      (codeKey && pSub.includes(codeKey))
+    );
+  });
+
+  // Live tutors matching this subject
+  const specializedTutors = (allTutors ?? []).filter((t) => {
+    const specs = t.specialization || (t.subject ? [t.subject] : []);
+    return specs.some((s) => {
+      const sl = s.toLowerCase();
+      return sl.includes(subKey) || subKey.includes(sl) || (codeKey && sl.includes(codeKey));
+    });
+  });
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFBFA]">
@@ -77,12 +136,15 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
         <div className="bg-[#FBFBFA] border-b border-slate-200/80 pt-6 pb-4">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-              <Link href="/subjects" className="hover:text-[#0A5C4C] transition-colors flex items-center gap-1">
+              <Link
+                href="/subjects"
+                className="hover:text-[#0A5C4C] transition-colors flex items-center gap-1"
+              >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All subjects</span>
               </Link>
               <span>/</span>
-              <span className="text-slate-800 font-bold">{subject.title}</span>
+              <span className="text-slate-800 font-bold">{subjectTitle}</span>
             </nav>
           </div>
         </div>
@@ -91,32 +153,30 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
         <section className="py-10 md:py-16 bg-white border-b border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              
               <div className="lg:col-span-8 space-y-5">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center shadow-xs">
+                  <div
+                    className="w-12 h-12 rounded-2xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center shadow-xs"
+                    style={subject.color ? { color: subject.color } : undefined}
+                  >
                     <IconComponent className="w-6 h-6" />
                   </div>
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] block font-mono">
-                      ACADEMIC SUBJECT TRACK
+                      {subject.category || "ACADEMIC SUBJECT"} · {subject.code}
                     </span>
                     <span className="text-xs text-slate-500 font-medium">
-                      Grades K–12 • 1:1 and small group options
+                      {subject.gradeLevel || "Grades K–12"} • 1:1 and small group options
                     </span>
                   </div>
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#0B1E2B] tracking-tight leading-tight font-display">
-                  {subject.title} Learning Pathway
+                  {subjectTitle}
                 </h1>
 
-                <p className="text-lg sm:text-xl font-medium text-[#0A5C4C] leading-snug">
-                  {subject.headline}
-                </p>
-
-                <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl">
-                  {subject.overview}
+                <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl">
+                  {subject.description}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-3">
@@ -124,7 +184,7 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
                     href="#programs"
                     className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483b] text-white font-bold text-sm sm:text-base px-6 py-3.5 rounded-full shadow-xs hover:shadow transition-all group"
                   >
-                    <span>View {subject.title} programs</span>
+                    <span>View {subjectTitle} programs</span>
                     <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </a>
                   <Link
@@ -142,12 +202,19 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
                   AT A GLANCE
                 </span>
                 <h3 className="text-xl font-extrabold text-slate-900 font-display">
-                  {subject.tagline}
+                  {subjectTitle} Pathway
                 </h3>
-                
+
                 <ul className="space-y-3 pt-2">
-                  {subject.bullets.map((bullet, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  {[
+                    "School-aligned conceptual foundations",
+                    "Personalized 1:1 pacing & homework review",
+                    "Structured exam and coursework preparation",
+                  ].map((bullet, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed"
+                    >
                       <CheckCircle2 className="w-4 h-4 text-[#0A5C4C] shrink-0 mt-0.5" />
                       <span>{bullet}</span>
                     </li>
@@ -157,70 +224,18 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
                 <div className="pt-4 border-t border-[#CCE8E0]/70 flex items-center justify-between text-xs text-slate-500 font-medium">
                   <span>{subjectPrograms.length} dedicated programs</span>
                   <span>•</span>
-                  <span>Tailored pacing</span>
+                  <span>{subject.gradeLevel || "Grades K–12"}</span>
                 </div>
               </div>
-
             </div>
           </div>
         </section>
 
-        {/* Grade-by-Grade Progression Tracks */}
-        <section className="py-12 md:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mb-10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] block mb-2 font-mono">
-                The learning journey
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0B1E2B] tracking-tight font-display mb-3">
-                How we build mastery across grade levels
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                Whether strengthening essentials or leaping into advanced challenges, our curriculum bridges each developmental stage smoothly.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {subject.gradeTracks.map((track, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="inline-block px-3 py-1 rounded-full bg-[#EAF5F2] text-[#0A5C4C] text-xs font-bold font-mono tracking-wide mb-3">
-                      {track.gradeRange}
-                    </div>
-
-                    <h3 className="text-xl font-bold text-slate-900 mb-2">
-                      {track.title}
-                    </h3>
-
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6">
-                      {track.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100">
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">
-                      Core competencies:
-                    </div>
-                    <ul className="space-y-2">
-                      {track.skills.map((skill, sIdx) => (
-                        <li key={sIdx} className="flex items-center gap-2 text-xs text-slate-700">
-                          <Check className="w-3.5 h-3.5 text-[#0A5C4C] shrink-0" />
-                          <span>{skill}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Programs in this Subject */}
-        <section id="programs" className="py-12 md:py-16 bg-[#F2F8F6]/60 border-y border-[#DCEEE8]">
+        {/* Programs in this Subject (Live from Database) */}
+        <section
+          id="programs"
+          className="py-12 md:py-16 bg-[#F2F8F6]/60 border-y border-[#DCEEE8]"
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
               <div>
@@ -228,61 +243,44 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
                   Course offerings
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-                  Programs in {subject.title}
+                  Programs in {subjectTitle}
                 </h2>
               </div>
               <div className="text-xs text-slate-500 font-medium">
-                {subjectPrograms.length} {subjectPrograms.length === 1 ? "program" : "programs"} available
+                {subjectPrograms.length}{" "}
+                {subjectPrograms.length === 1 ? "program" : "programs"} available
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {subjectPrograms.map((program) => (
-                <ProgramCard key={program.id} program={program} />
-              ))}
-            </div>
+            {isProgramsLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Skeleton className="h-64 rounded-3xl" />
+                <Skeleton className="h-64 rounded-3xl" />
+                <Skeleton className="h-64 rounded-3xl" />
+              </div>
+            ) : subjectPrograms.length === 0 ? (
+              <div className="bg-white rounded-3xl p-10 text-center border border-slate-200/80 max-w-lg mx-auto space-y-3">
+                <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
+                <h3 className="text-base font-bold text-slate-900">
+                  No programs published for {subjectTitle} yet
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Programs assigned to {subjectTitle} in the Admin Dashboard will appear here automatically.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {subjectPrograms.map((program) => (
+                  <ProgramCard key={program._id} program={program} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Teaching Methodology for this Subject */}
-        <section className="py-12 md:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mb-10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] block mb-2 font-mono">
-                Our approach
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display mb-3">
-                How we teach {subject.title}
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                We believe deep learning happens when students feel safe to make mistakes, question assumptions, and build their own conceptual framework.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {subject.methodologies.map((method, idx) => (
-                <div
-                  key={idx}
-                  className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-2xs"
-                >
-                  <div className="w-10 h-10 rounded-2xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center font-bold font-mono text-sm mb-4">
-                    0{idx + 1}
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">
-                    {method.title}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {method.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Mentors in this Subject */}
+        {/* Tutors in this Subject (Live from Database) */}
         {specializedTutors.length > 0 && (
-          <section className="py-12 md:py-16 bg-white border-t border-slate-200/80">
+          <section className="py-12 md:py-16 bg-white border-b border-slate-200/80">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
                 <div>
@@ -290,7 +288,7 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
                     Expert instructors
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-                    Our {subject.title} tutors
+                    Our {subjectTitle} tutors
                   </h2>
                 </div>
                 <Link
@@ -304,50 +302,16 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {specializedTutors.map((tutor) => (
-                  <TutorCard key={tutor.id} tutor={tutor} />
+                  <TutorCard key={tutor._id} tutor={tutor} />
                 ))}
               </div>
             </div>
           </section>
         )}
 
-        {/* Subject FAQs */}
-        {subject.faqs.length > 0 && (
-          <section className="py-12 md:py-16 bg-[#FBFBFA] border-t border-slate-200/80">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="text-center mb-10">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] block mb-2 font-mono">
-                  Common questions
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-                  Questions about our {subject.title} tutoring
-                </h2>
-              </div>
-
-              <div className="space-y-4">
-                {subject.faqs.map((faq, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-2xs"
-                  >
-                    <div className="flex items-start gap-3">
-                      <HelpCircle className="w-5 h-5 text-[#0A5C4C] shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-base font-bold text-slate-900 mb-2">{faq.q}</h4>
-                        <p className="text-sm text-slate-600 leading-relaxed">{faq.a}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Consultation Banner */}
         <ConsultationBanner
           eyebrow="FIND THE RIGHT STARTING POINT"
-          title={`Curious about our ${subject.title} tracks?`}
+          title={`Curious about our ${subjectTitle} tracks?`}
           subtitle="We'll recommend an ideal learning plan based on your student's school curriculum and goals."
           buttonText="Book a free consultation"
           href="/consultation"
@@ -358,4 +322,3 @@ export default async function SubjectDetailPage({ params }: SubjectPageProps) {
     </div>
   );
 }
-

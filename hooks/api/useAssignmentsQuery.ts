@@ -10,6 +10,7 @@ import {
   AssignmentPayload,
   SubmitWorkPayload,
 } from "@/utils/api-requests/assignments";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useMyAssignmentsQuery() {
@@ -40,6 +41,7 @@ export function useCreateAssignmentMutation() {
     mutationFn: (payload: AssignmentPayload) => createAssignment(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
+      broadcastDbSync("assignments");
     },
   });
 }
@@ -52,6 +54,7 @@ export function useUpdateAssignmentMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.detail(variables.id) });
+      broadcastDbSync("assignments");
     },
   });
 }
@@ -62,6 +65,7 @@ export function useDeleteAssignmentMutation() {
     mutationFn: (id: string) => deleteAssignment(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
+      broadcastDbSync("assignments");
     },
   });
 }
@@ -75,6 +79,7 @@ export function useSubmitAssignmentMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.my });
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.detail(variables.id) });
+      broadcastDbSync("assignments");
     },
   });
 }

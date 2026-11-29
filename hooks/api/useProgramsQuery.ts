@@ -8,6 +8,7 @@ import {
   ProgramPayload,
   ProgramsFilterParams,
 } from "@/utils/api-requests/programs";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useProgramsQuery(filters?: ProgramsFilterParams) {
@@ -31,6 +32,7 @@ export function useCreateProgramMutation() {
     mutationFn: (payload: ProgramPayload) => createProgram(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      broadcastDbSync("programs");
     },
   });
 }
@@ -43,6 +45,7 @@ export function useUpdateProgramMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.detail(variables.id) });
+      broadcastDbSync("programs");
     },
   });
 }
@@ -53,6 +56,7 @@ export function useDeleteProgramMutation() {
     mutationFn: (id: string) => deleteProgram(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      broadcastDbSync("programs");
     },
   });
 }

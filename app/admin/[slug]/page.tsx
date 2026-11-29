@@ -15,17 +15,9 @@ export default async function AdminSectionPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-          Administration / Thursday, November 5, 2026
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
-          {formattedTitle}
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Workspace administration module for {formattedTitle.toLowerCase()}.
-        </p>
-      </div>
+      <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
+        {formattedTitle}
+      </h1>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-8 text-center max-w-xl mx-auto space-y-4">
         <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200/60 text-[#0A5C4C] flex items-center justify-center mx-auto">

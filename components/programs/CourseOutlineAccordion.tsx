@@ -7,15 +7,17 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "@/components/ui/accordion";
-import { ProgramModule } from "@/lib/data";
 import { CheckCircle2, BookOpen } from "lucide-react";
 
-export function CourseOutlineAccordion({ modules }: { modules: ProgramModule[] }) {
+export interface CourseModuleItem {
+  title: string;
+  description: string;
+  topics: string[];
+}
+
+export function CourseOutlineAccordion({ modules }: { modules: CourseModuleItem[] }) {
   return (
-    <Accordion
-      defaultValue={["module-0"]}
-      className="w-full space-y-3"
-    >
+    <Accordion defaultValue={["module-0"]} className="w-full space-y-3">
       {modules.map((mod, idx) => (
         <AccordionItem
           key={idx}
@@ -44,7 +46,7 @@ export function CourseOutlineAccordion({ modules }: { modules: ProgramModule[] }
             <div>
               <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 font-mono flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-[#0A5C4C]" />
-                <span>Topics & Skills Mastered:</span>
+                <span>Topics &amp; Skills Mastered:</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {mod.topics.map((topic, tIdx) => (
@@ -64,4 +66,3 @@ export function CourseOutlineAccordion({ modules }: { modules: ProgramModule[] }
     </Accordion>
   );
 }
-

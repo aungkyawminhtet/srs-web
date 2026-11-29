@@ -146,8 +146,22 @@ export function Footer() {
               Let&apos;s Connect
             </h4>
             <ul className="space-y-2.5 text-sm">
-              <li><Link href="/login" className="hover:text-emerald-400 transition-colors">Parent Login</Link></li>
-              <li><Link href="/register" className="hover:text-emerald-400 transition-colors">Create Account</Link></li>
+              <li>
+                <Link
+                  href="/login"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Parent Login
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/register"
+                  className="hover:text-emerald-400 transition-colors"
+                >
+                  Create Account
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, BookOpen, ArrowUpRight } from "lucide-react";
+import { LocaleAndThemeControls } from "@/components/shared/HeaderPreferencesAndProfile";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -71,7 +72,9 @@ export function Navbar() {
           </nav>
 
           {/* Right Action Buttons */}
-          <div className="hidden lg:flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-3">
+            <LocaleAndThemeControls />
+            <div className="h-5 w-px bg-slate-200 dark:bg-slate-700" />
             <Link
               href="/login"
               className="text-[14px] font-semibold text-slate-700 hover:text-[#0A5C4C] px-3 py-2 transition-colors cursor-pointer"
@@ -88,7 +91,8 @@ export function Navbar() {
           </div>
 
           {/* Mobile Menu Button */}
-          <div className="lg:hidden flex items-center">
+          <div className="lg:hidden flex items-center gap-1">
+            <LocaleAndThemeControls />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

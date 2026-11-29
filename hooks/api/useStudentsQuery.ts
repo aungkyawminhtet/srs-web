@@ -10,6 +10,7 @@ import {
   UpdateStudentPayload,
   StudentsFilterParams,
 } from "@/utils/api-requests/students";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useStudentsQuery(filters?: StudentsFilterParams) {
@@ -33,6 +34,7 @@ export function useCreateStudentMutation() {
     mutationFn: (payload: CreateStudentPayload) => createStudent(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
+      broadcastDbSync("students");
     },
   });
 }
@@ -45,6 +47,7 @@ export function useUpdateStudentMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.students.detail(variables.id) });
+      broadcastDbSync("students");
     },
   });
 }
@@ -55,6 +58,7 @@ export function useDeleteStudentMutation() {
     mutationFn: (id: string) => deleteStudent(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
+      broadcastDbSync("students");
     },
   });
 }

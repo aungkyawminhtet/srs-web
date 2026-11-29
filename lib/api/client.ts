@@ -110,6 +110,7 @@ export const setStoredAuth = (session: UserSession | null) => {
     // Expire cookie immediately
     document.cookie =
       "srs_user_session=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+    window.dispatchEvent(new Event("auth-session-updated"));
     return;
   }
 
@@ -128,6 +129,7 @@ export const setStoredAuth = (session: UserSession | null) => {
   document.cookie = `srs_user_session=${encodeURIComponent(
     JSON.stringify(sessionWithExpiry)
   )}; path=/; max-age=86400; SameSite=Lax`;
+  window.dispatchEvent(new Event("auth-session-updated"));
 };
 
 export const getAuthToken = (): string | null => {

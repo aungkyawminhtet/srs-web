@@ -13,4 +13,5 @@ export * from "./useSchedulesQuery";
 export * from "./useAssignmentsQuery";
 export * from "./useLibraryQuery";
 export * from "./useStudentsQuery";
+export * from "./useStaffQuery";
 export * from "./useUploadMutation";

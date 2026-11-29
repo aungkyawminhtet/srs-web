@@ -1,18 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useState, useMemo } from "react";
 import {
-  Calendar,
   Plus,
   Search,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-  AlertCircle,
-  Clock,
   CheckCircle2,
-  Users,
+  X,
+  Eye,
+  Edit2,
+  Trash2,
+  Calendar,
+  Clock,
+  MapPin,
+  User,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
 import {
   Table,
@@ -22,668 +24,885 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/shared/TablePagination";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
+  TableToolbar,
+  SearchInput,
+  FilterSelect,
+} from "@/components/shared/TableToolbar";
+import { FormSelect } from "@/components/shared/CustomSelect";
+import type { ScheduleItem } from "@/lib/api/types";
+import {
+  useSchedulesQuery,
+  useCreateScheduleMutation,
+  useUpdateScheduleMutation,
+  useDeleteScheduleMutation,
+  useTutorsQuery,
+} from "@/hooks/api";
+
+const DAYS_OPTIONS = [
+  { index: 1, label: "Monday", short: "Mo 16 Nov" },
+  { index: 2, label: "Tuesday", short: "Tu 17 Nov" },
+  { index: 3, label: "Wednesday", short: "We 18 Nov" },
+  { index: 4, label: "Thursday", short: "Th 19 Nov" },
+  { index: 5, label: "Friday", short: "Fr 20 Nov" },
+  { index: 6, label: "Saturday", short: "Sa 21 Nov" },
+  { index: 7, label: "Sunday", short: "Su 22 Nov" },
+];
+
+const parseHour = (timeStr: string, fallback = 9): number => {
+  const hr = parseInt(timeStr.split(":")[0], 10);
+  return Number.isNaN(hr) ? fallback : hr;
+};
+
+const computeDuration = (start: string, end: string): number => {
+  const [sH, sM = 0] = start.split(":").map(Number);
+  const [eH, eM = 0] = end.split(":").map(Number);
+  if (Number.isNaN(sH) || Number.isNaN(eH)) return 2;
+  const diff = eH + eM / 60 - (sH + sM / 60);
+  return diff > 0 ? Number(diff.toFixed(2)) : 1;
+};
 
 export default function AdminLessonsPage() {
-  const [selectedTab, setSelectedTab] = useState("classes");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedClass, setSelectedClass] = useState({
-    id: "CL-203",
-    name: "Reading & writing A",
-    nextMeeting: "Today · 5:30–6:30 PM ET · Daniel Brooks",
-    capacity: "3 of 5 seats filled",
-    capacityPercent: 60,
-    learners: [
-      {
-        name: "Mia Lopez",
-        grade: "Grade 7",
-        guardian: "Elena Lopez · Spanish / English",
-        status: "Confirmed",
-      },
-      {
-        name: "Ben Carter",
-        grade: "Grade 8",
-        guardian: "Olivia Carter · English",
-        status: "Confirmed",
-      },
-      {
-        name: "Zoe Nguyen",
-        grade: "Grade 7",
-        guardian: "Minh Nguyen · English",
-        status: "Confirmed",
-      },
-    ],
-    note: "No waitlisted learners for this class. Two seats are available.",
+  const [dayFilter, setDayFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Live Database Queries & Mutations
+  const { data: dbLessons, isLoading } = useSchedulesQuery();
+  const { data: dbTutors } = useTutorsQuery({ all: "true" });
+  const createMutation = useCreateScheduleMutation();
+  const updateMutation = useUpdateScheduleMutation();
+  const deleteMutation = useDeleteScheduleMutation();
+
+  const lessons: ScheduleItem[] = dbLessons ?? [];
+
+  // Modals
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    courseCode: "",
+    courseTitle: "",
+    dayIndex: 1,
+    startTime: "09:00",
+    endTime: "11:00",
+    section: "1",
+    teachingType: "LECT" as "LECT" | "LAB",
+    buildingRoom: "Online Room 101",
+    tutorName: "",
   });
 
-  const classes = [
-    {
-      id: "CL-203",
-      name: "Reading & writing A",
-      schedule: "CL-203 · Thu 5:30 PM ET · Grades 7-8",
-      tutor: "Daniel Brooks",
-      capacity: "3/5",
-      capacitySub: "2 seats open",
-      capacityPercent: 60,
-      state: "Confirmed",
-      action: "Open roster",
-      nextMeeting: "Today · 5:30–6:30 PM ET · Daniel Brooks",
-      note: "No waitlisted learners for this class. Two seats are available.",
-      learners: [
-        {
-          name: "Mia Lopez",
-          grade: "Grade 7",
-          guardian: "Elena Lopez · Spanish / English",
-          status: "Confirmed",
-        },
-        {
-          name: "Ben Carter",
-          grade: "Grade 8",
-          guardian: "Olivia Carter · English",
-          status: "Confirmed",
-        },
-        {
-          name: "Zoe Nguyen",
-          grade: "Grade 7",
-          guardian: "Minh Nguyen · English",
-          status: "Confirmed",
-        },
-      ],
-    },
-    {
-      id: "CL-108",
-      name: "Algebra I · Emma",
-      schedule: "CL-108 · Tue / Thu 5:00 PM ET",
-      tutor: "Lin Chen",
-      capacity: "1/1",
-      capacitySub: "One-to-one",
-      capacityPercent: 100,
-      state: "Active",
-      action: "View class",
-      nextMeeting: "Today · 5:00–6:00 PM ET · Lin Chen",
-      note: "One-to-one recurring schedule. Lesson note due after session.",
-      learners: [
-        {
-          name: "Emma Thant",
-          grade: "Grade 8",
-          guardian: "May Thant · Burmese / English",
-          status: "Confirmed",
-        },
-      ],
-    },
-    {
-      id: "CL-109",
-      name: "Science explorers · Noah",
-      schedule: "CL-109 · Fri 6:00 PM ET",
-      tutor: "Thiri Aung",
-      capacity: "1/1",
-      capacitySub: "One-to-one",
-      capacityPercent: 100,
-      state: "Active",
-      action: "View class",
-      nextMeeting: "Friday · 6:00–7:00 PM ET · Thiri Aung",
-      note: "One-to-one monthly program. Hands-on experiments.",
-      learners: [
-        {
-          name: "Noah Thant",
-          grade: "Grade 5",
-          guardian: "May Thant · Burmese / English",
-          status: "Confirmed",
-        },
-      ],
-    },
-    {
-      id: "CL-211",
-      name: "Math foundations A",
-      schedule: "CL-211 · Mon 4:00 PM ET · Grades 5-6",
-      tutor: "Priya Shah",
-      capacity: "5/5",
-      capacitySub: "3 waitlisted",
-      capacityPercent: 100,
-      state: "Full",
-      action: "Waitlist",
-      nextMeeting: "Monday · 4:00–5:00 PM ET · Priya Shah",
-      note: "Class is at maximum capacity (5). 3 students are on the waitlist.",
-      learners: [
-        {
-          name: "Liam Patel",
-          grade: "Grade 6",
-          guardian: "Anita Patel · English",
-          status: "Confirmed",
-        },
-        {
-          name: "Chloe King",
-          grade: "Grade 5",
-          guardian: "Robert King · English",
-          status: "Confirmed",
-        },
-        {
-          name: "Lucas Diaz",
-          grade: "Grade 6",
-          guardian: "Carmen Diaz · Spanish",
-          status: "Confirmed",
-        },
-      ],
-    },
-    {
-      id: "CL-215",
-      name: "Creative computing B",
-      schedule: "CL-215 · Sat 11:00 AM ET · Grades 6-7",
-      tutor: "Alex Rivera",
-      capacity: "4/5",
-      capacitySub: "1 offer pending",
-      capacityPercent: 80,
-      state: "Enrolling",
-      action: "Review offer",
-      nextMeeting: "Saturday · 11:00 AM–12:00 PM ET · Alex Rivera",
-      note: "1 seat offer sent to Lucas Reed. Expires Nov 6.",
-      learners: [
-        {
-          name: "Oliver Kim",
-          grade: "Grade 7",
-          guardian: "Jin Kim · English",
-          status: "Confirmed",
-        },
-        {
-          name: "Maya Lin",
-          grade: "Grade 6",
-          guardian: "Hui Lin · Chinese",
-          status: "Confirmed",
-        },
-      ],
-    },
-    {
-      id: "CL-220",
-      name: "Reading foundations B",
-      schedule: "CL-220 · Starts Nov 9 · Grades 2-3",
-      tutor: "Sofia Diaz",
-      capacity: "2/5",
-      capacitySub: "Minimum 3",
-      capacityPercent: 40,
-      state: "Below min.",
-      action: "Review start",
-      nextMeeting: "Monday, Nov 9 · 3:30–4:30 PM ET · Sofia Diaz",
-      note: "Requires at least 1 more enrolled learner before launch.",
-      learners: [
-        {
-          name: "Leo Evans",
-          grade: "Grade 3",
-          guardian: "Sarah Evans · English",
-          status: "Confirmed",
-        },
-        {
-          name: "Samira Khan",
-          grade: "Grade 2",
-          guardian: "Tariq Khan · English",
-          status: "Confirmed",
-        },
-      ],
-    },
-  ];
+  const [viewingLesson, setViewingLesson] = useState<ScheduleItem | null>(null);
+  const [editingLesson, setEditingLesson] = useState<ScheduleItem | null>(null);
+  const [deletingLesson, setDeletingLesson] = useState<ScheduleItem | null>(null);
 
-  const filteredClasses = classes.filter((item) => {
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      return (
-        item.name.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q) ||
-        item.tutor.toLowerCase().includes(q)
-      );
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 3500);
+  };
+
+  const getDayName = (dayIndex?: number, fallback?: string) => {
+    const found = DAYS_OPTIONS.find((d) => d.index === dayIndex);
+    return found ? found.label : fallback || "Monday";
+  };
+
+  const filteredLessons = useMemo(() => {
+    return lessons.filter((item) => {
+      if (dayFilter !== "all" && String(item.dayIndex || 1) !== dayFilter) {
+        return false;
+      }
+      if (typeFilter !== "all" && item.teachingType !== typeFilter) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matches =
+          item.courseCode.toLowerCase().includes(q) ||
+          item.courseTitle.toLowerCase().includes(q) ||
+          (item.tutorName || "").toLowerCase().includes(q) ||
+          (item.buildingRoom || "").toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }, [lessons, dayFilter, typeFilter, searchQuery]);
+
+  // --- CREATE ---
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createForm.courseCode.trim() || !createForm.courseTitle.trim()) {
+      setFormError("Course code and lesson title are required.");
+      return;
     }
-    return true;
-  });
+
+    setFormError(null);
+    const dayObj =
+      DAYS_OPTIONS.find((d) => d.index === Number(createForm.dayIndex)) ||
+      DAYS_OPTIONS[0];
+
+    try {
+      await createMutation.mutateAsync({
+        courseCode: createForm.courseCode.trim(),
+        courseTitle: createForm.courseTitle.trim(),
+        dayIndex: dayObj.index,
+        dayLabel: dayObj.short,
+        startTime: createForm.startTime,
+        endTime: createForm.endTime,
+        startHour: parseHour(createForm.startTime, 9),
+        durationHours: computeDuration(createForm.startTime, createForm.endTime),
+        section: createForm.section.trim() || "1",
+        teachingType: createForm.teachingType,
+        buildingRoom: createForm.buildingRoom.trim() || "Online Room",
+        tutorName: createForm.tutorName.trim() || "Academic Tutor",
+      });
+
+      showNotice(`Lesson "${createForm.courseTitle}" created.`);
+      setIsCreateOpen(false);
+      setCreateForm({
+        courseCode: "",
+        courseTitle: "",
+        dayIndex: 1,
+        startTime: "09:00",
+        endTime: "11:00",
+        section: "1",
+        teachingType: "LECT",
+        buildingRoom: "Online Room 101",
+        tutorName: "",
+      });
+    } catch (err: any) {
+      setFormError(err.message || "Failed to create lesson.");
+    }
+  };
+
+  // --- EDIT ---
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingLesson) return;
+
+    setFormError(null);
+    const dayObj =
+      DAYS_OPTIONS.find((d) => d.index === Number(editingLesson.dayIndex || 1)) ||
+      DAYS_OPTIONS[0];
+
+    try {
+      await updateMutation.mutateAsync({
+        id: editingLesson._id,
+        payload: {
+          courseCode: editingLesson.courseCode.trim(),
+          courseTitle: editingLesson.courseTitle.trim(),
+          dayIndex: dayObj.index,
+          dayLabel: dayObj.short,
+          startTime: editingLesson.startTime,
+          endTime: editingLesson.endTime,
+          startHour: parseHour(editingLesson.startTime, 9),
+          durationHours: computeDuration(
+            editingLesson.startTime,
+            editingLesson.endTime
+          ),
+          section: editingLesson.section,
+          teachingType: editingLesson.teachingType === "LAB" ? "LAB" : "LECT",
+          buildingRoom: editingLesson.buildingRoom,
+          tutorName: editingLesson.tutorName,
+        },
+      });
+
+      showNotice(`Lesson "${editingLesson.courseTitle}" updated.`);
+      setEditingLesson(null);
+    } catch (err: any) {
+      setFormError(err.message || "Failed to update lesson.");
+    }
+  };
+
+  // --- DELETE ---
+  const handleDeleteConfirm = async () => {
+    if (!deletingLesson) return;
+    try {
+      await deleteMutation.mutateAsync(deletingLesson._id);
+      showNotice(`Lesson "${deletingLesson.courseTitle}" deleted.`);
+      setDeletingLesson(null);
+    } catch (err: any) {
+      alert("Failed to delete lesson: " + (err.message || "Unknown error"));
+    }
+  };
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || dayFilter !== "all" || typeFilter !== "all";
+  const pagination = usePagination(filteredLessons, 50);
+  const isSaving = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div className="space-y-6">
-      {/* Breadcrumb & Header */}
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-          Administration / Thursday, November 5, 2026
+    <div className="space-y-6 pb-12 font-sans">
+      {/* Toast Notice */}
+      {notice && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#0B1E2B] text-emerald-300 border border-emerald-500/40 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{notice}</span>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
-              Classes & enrollments
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Manage class rosters, available seats and fair waitlist offers.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <span>Add enrollment</span>
-            </button>
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create class</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      )}
 
-      {/* 4 Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">Active classes</div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">115</div>
-          <div className="text-[11px] text-teal-700 font-medium mt-1">
-            103 one-to-one · 12 small groups
-          </div>
-        </div>
+      {/* Clean Single-Line Header */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+          Lessons
+        </h1>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">
-            Group seat utilization
-          </div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">86%</div>
-          <div className="text-[11px] text-slate-500 font-medium mt-1">
-            43 enrolled / 50 available seats
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">
-            Waitlisted learners
-          </div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">6</div>
-          <div className="text-[11px] text-amber-700 font-medium mt-1">
-            Across 3 small-group classes
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">Starting soon</div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">4</div>
-          <div className="text-[11px] text-slate-500 font-medium mt-1">
-            1 class below minimum enrollment
-          </div>
-        </div>
-      </div>
-
-      {/* Yellow Warning Banner */}
-      <Alert className="bg-amber-50/90 border-amber-200/80 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900">
-        <div className="flex items-center gap-2.5">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-          <AlertDescription className="text-xs text-amber-900 leading-snug">
-            <strong className="font-bold">
-              Reading foundations B has 2 of 3 required learners.
-            </strong>{" "}
-            Confirm a third learner or move the start date before launch.
-          </AlertDescription>
-        </div>
         <button
           type="button"
           onClick={() => {
-            const b = classes.find((c) => c.id === "CL-220");
-            if (b) {
-              setSelectedClass({
-                id: b.id,
-                name: b.name,
-                nextMeeting: b.nextMeeting,
-                capacity: `${b.capacity} seats filled`,
-                capacityPercent: b.capacityPercent,
-                learners: b.learners,
-                note: b.note,
-              });
-            }
+            setFormError(null);
+            setIsCreateOpen(true);
           }}
-          className="text-amber-900 font-bold hover:underline flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
         >
-          <span>Review class</span>
-          <span className="text-xs">→</span>
+          <Plus className="w-4 h-4" />
+          <span>Add Lesson</span>
         </button>
-      </Alert>
-
-      {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200/80 pb-2">
-        {[
-          { id: "classes", label: "Classes", count: 115 },
-          { id: "enrollments", label: "Enrollments", count: 146 },
-          { id: "waitlists", label: "Waitlists", count: 6 },
-          { id: "archived", label: "Archived", count: 0 },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setSelectedTab(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
-              selectedTab === tab.id
-                ? "bg-[#0B1E2B] text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            {tab.label} {tab.count > 0 && <span className="opacity-70 ml-1 font-normal">{tab.count}</span>}
-          </button>
-        ))}
       </div>
 
-      {/* Search and Filters */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search class, program, learner or tutor"
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-700"
+      {/* 3 Clean Summary KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Total Lessons
+          </div>
+          <div className="text-2xl font-black text-[#0B1E2B] mt-1 font-display">
+            {lessons.length}
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Lectures
+          </div>
+          <div className="text-2xl font-black text-[#0A5C4C] mt-1 font-display">
+            {lessons.filter((l) => l.teachingType === "LECT").length}
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Lab / Practical
+          </div>
+          <div className="text-2xl font-black text-[#0B1E2B] mt-1 font-display">
+            {lessons.filter((l) => l.teachingType === "LAB").length}
+          </div>
+        </div>
+      </div>
+
+      {/* Full-Width Lessons Table */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <TableToolbar
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search code, title, tutor, room..."
+            />
+          }
+          showReset={hasActiveFilters}
+          onReset={() => {
+            setSearchQuery("");
+            setDayFilter("all");
+            setTypeFilter("all");
+          }}
+        >
+          <FilterSelect
+            label="Day"
+            value={dayFilter}
+            onChange={setDayFilter}
+            options={[
+              { value: "all", label: "All Days" },
+              ...DAYS_OPTIONS.map((d) => ({ value: String(d.index), label: d.label })),
+            ]}
           />
+          <FilterSelect
+            label="Type"
+            value={typeFilter}
+            onChange={setTypeFilter}
+            options={[
+              { value: "all", label: "All Types" },
+              { value: "LECT", label: "Lecture (LECT)" },
+              { value: "LAB", label: "Lab (LAB)" },
+            ]}
+          />
+        </TableToolbar>
+
+        <div className="overflow-x-auto">
+          <Table className="w-full text-left">
+            <TableHeader>
+              <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Lesson</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Day &amp; Time</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Tutor</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Room</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Type</TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 text-xs">
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, idx) => (
+                  <TableRow key={`lesson-skel-${idx}`}>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-48 mb-1.5" />
+                      <Skeleton className="h-3 w-24" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-28" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
+                    <TableCell className="py-3.5 px-4 text-right">
+                      <div className="flex justify-end gap-1.5">
+                        <Skeleton className="h-7 w-7 rounded-lg" />
+                        <Skeleton className="h-7 w-7 rounded-lg" />
+                        <Skeleton className="h-7 w-7 rounded-lg" />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : filteredLessons.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
+                      <Calendar className="w-8 h-8 text-slate-300" />
+                      <p className="text-sm font-bold text-slate-700">
+                        {lessons.length === 0 ? "No lessons scheduled yet" : "No lessons match your filters"}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {lessons.length === 0
+                          ? "Click \"Add Lesson\" to create a scheduled class session."
+                          : "Try adjusting your search or filter selections."}
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pagination.pageItems.map((item) => (
+                  <TableRow key={item._id} className="hover:bg-slate-50/60 transition-colors">
+                    <TableCell className="py-3.5 px-4">
+                      <div className="font-bold text-slate-900 text-sm">
+                        {item.courseTitle}
+                      </div>
+                      <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                        {item.courseCode} · Sec {item.section}
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4 text-slate-700">
+                      <div className="font-semibold">
+                        {getDayName(item.dayIndex, item.dayLabel)}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {item.startTime} – {item.endTime}
+                      </div>
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4 font-medium text-slate-700">
+                      {item.tutorName || "—"}
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {item.buildingRoom}
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4">
+                      <Badge
+                        variant="outline"
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          item.teachingType === "LAB"
+                            ? "bg-amber-100 text-amber-800 border-amber-200"
+                            : "bg-emerald-100 text-emerald-800 border-emerald-200"
+                        }`}
+                      >
+                        {item.teachingType}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setViewingLesson(item)}
+                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormError(null);
+                            setEditingLesson({ ...item, dayIndex: item.dayIndex || 1 });
+                          }}
+                          className="p-1.5 hover:bg-emerald-50 rounded-lg text-emerald-700 transition-colors cursor-pointer"
+                          title="Edit Lesson"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingLesson(item)}
+                          className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 transition-colors cursor-pointer"
+                          title="Delete Lesson"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Select defaultValue="Program: All">
-            <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-700 font-medium text-xs h-8">
-              <SelectValue placeholder="Program: All" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Program: All">Program: All</SelectItem>
-              <SelectItem value="Reading & writing">Reading &amp; writing</SelectItem>
-              <SelectItem value="Algebra I">Algebra I</SelectItem>
-              <SelectItem value="Math foundations">Math foundations</SelectItem>
-              <SelectItem value="Creative computing">Creative computing</SelectItem>
-            </SelectContent>
-          </Select>
 
-          <Select defaultValue="Format: All">
-            <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-700 font-medium text-xs h-8">
-              <SelectValue placeholder="Format: All" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Format: All">Format: All</SelectItem>
-              <SelectItem value="One-to-one">One-to-one</SelectItem>
-              <SelectItem value="Group · 3–5">Group · 3–5</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select defaultValue="Status: Active">
-            <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-700 font-medium text-xs h-8">
-              <SelectValue placeholder="Status: Active" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Status: Active">Status: Active</SelectItem>
-              <SelectItem value="Confirmed">Confirmed</SelectItem>
-              <SelectItem value="Enrolling">Enrolling</SelectItem>
-              <SelectItem value="Full">Full</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <button
-            onClick={() => setSearchQuery("")}
-            className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1 cursor-pointer"
-          >
-            Reset
-          </button>
-        </div>
+        <TablePagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
       </div>
 
-      {/* Main Grid: Class Directory Table + Class Roster Drawer */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Table (7 cols) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0B1E2B]">Class directory</h2>
-            <button className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer">
-              <span>Calendar view</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
+      {/* --- ADD LESSON MODAL --- */}
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8">
+            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-5">
+              <h2 className="text-xl font-black text-[#0B1E2B] font-display">
+                Add Lesson
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-          <div className="overflow-x-auto flex-1">
-            <Table className="w-full text-left text-xs">
-              <TableHeader className="bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                <TableRow>
-                  <TableHead className="py-3 px-4 font-bold text-slate-500">Class / Schedule</TableHead>
-                  <TableHead className="py-3 px-3 font-bold text-slate-500">Tutor</TableHead>
-                  <TableHead className="py-3 px-3 font-bold text-slate-500">Capacity</TableHead>
-                  <TableHead className="py-3 px-3 font-bold text-slate-500">State</TableHead>
-                  <TableHead className="py-3 px-4 text-right font-bold text-slate-500">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-slate-100">
-                {filteredClasses.map((item) => {
-                  const isSelected = selectedClass.id === item.id;
-                  return (
-                    <TableRow
-                      key={item.id}
-                      onClick={() =>
-                        setSelectedClass({
-                          id: item.id,
-                          name: item.name,
-                          nextMeeting: item.nextMeeting,
-                          capacity: `${item.capacity} seats filled`,
-                          capacityPercent: item.capacityPercent,
-                          learners: item.learners,
-                          note: item.note,
-                        })
-                      }
-                      className={`hover:bg-slate-50/80 cursor-pointer transition-colors ${
-                        isSelected ? "bg-teal-50/50" : ""
-                      }`}
-                    >
-                      <TableCell className="py-3 px-4">
-                        <div className="font-bold text-[#0B1E2B]">{item.name}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">{item.schedule}</div>
-                      </TableCell>
-                      <TableCell className="py-3 px-3 text-slate-700 font-medium">
-                        {item.tutor}
-                      </TableCell>
-                      <TableCell className="py-3 px-3">
-                        <div className="font-semibold text-slate-800">{item.capacity}</div>
-                        <div className="text-[10px] text-slate-400">{item.capacitySub}</div>
-                      </TableCell>
-                      <TableCell className="py-3 px-3">
-                        <Badge
-                          variant="secondary"
-                          className={`text-[10px] font-bold ${
-                            item.state === "Confirmed" || item.state === "Active"
-                              ? "bg-teal-100 text-teal-800 hover:bg-teal-100 border-none"
-                              : item.state === "Enrolling"
-                              ? "bg-amber-100 text-amber-800 hover:bg-amber-100 border-none"
-                              : item.state === "Below min."
-                              ? "bg-rose-100 text-rose-800 hover:bg-rose-100 border-none"
-                              : "bg-slate-100 text-slate-700 hover:bg-slate-100 border-none"
-                          }`}
-                        >
-                          {item.state}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="py-3 px-4 text-right">
-                        <span className="font-semibold text-teal-800 hover:underline">
-                          {item.action}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+            {formError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                {formError}
+              </div>
+            )}
 
-          <div className="p-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Showing {filteredClasses.length} of 115 active classes</span>
-            <Pagination className="w-auto mx-0 justify-end">
-              <PaginationContent className="gap-1 text-xs">
-                <PaginationItem>
-                  <PaginationPrevious href="?page=1" text="" className="h-7 w-7 p-0 justify-center text-slate-600 hover:text-slate-900 cursor-pointer" />
-                </PaginationItem>
-                <PaginationItem>
-                  <span className="px-2 text-xs font-bold text-slate-700 select-none">Page 1</span>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext href="?page=1" text="" className="h-7 w-7 p-0 justify-center text-slate-600 hover:text-slate-900 cursor-pointer" />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Course Code <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={createForm.courseCode}
+                    onChange={(e) => setCreateForm({ ...createForm, courseCode: e.target.value })}
+                    placeholder="e.g. MATH-101"
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Lesson Title <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={createForm.courseTitle}
+                    onChange={(e) => setCreateForm({ ...createForm, courseTitle: e.target.value })}
+                    placeholder="e.g. Algebra I Foundations"
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Day</label>
+                  <FormSelect
+                    value={String(createForm.dayIndex)}
+                    onChange={(val) => setCreateForm({ ...createForm, dayIndex: Number(val) })}
+                    options={DAYS_OPTIONS.map((d) => ({ value: String(d.index), label: d.label }))}
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Start Time</label>
+                  <input
+                    type="time"
+                    value={createForm.startTime}
+                    onChange={(e) => setCreateForm({ ...createForm, startTime: e.target.value })}
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">End Time</label>
+                  <input
+                    type="time"
+                    value={createForm.endTime}
+                    onChange={(e) => setCreateForm({ ...createForm, endTime: e.target.value })}
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Tutor</label>
+                  <input
+                    type="text"
+                    list="tutor-names-list"
+                    value={createForm.tutorName}
+                    onChange={(e) => setCreateForm({ ...createForm, tutorName: e.target.value })}
+                    placeholder="Select or type tutor name"
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                  <datalist id="tutor-names-list">
+                    {(dbTutors ?? []).map((t) => (
+                      <option key={t._id} value={t.name} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Room / Classroom</label>
+                  <input
+                    type="text"
+                    value={createForm.buildingRoom}
+                    onChange={(e) => setCreateForm({ ...createForm, buildingRoom: e.target.value })}
+                    placeholder="e.g. Room S1 202"
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Section</label>
+                  <input
+                    type="text"
+                    value={createForm.section}
+                    onChange={(e) => setCreateForm({ ...createForm, section: e.target.value })}
+                    placeholder="1"
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Type</label>
+                  <FormSelect
+                    value={createForm.teachingType}
+                    onChange={(val) =>
+                      setCreateForm({
+                        ...createForm,
+                        teachingType: val as "LECT" | "LAB",
+                      })
+                    }
+                    options={[
+                      { value: "LECT", label: "Lecture (LECT)" },
+                      { value: "LAB", label: "Lab / Practical (LAB)" },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(false)}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white font-bold rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Lesson</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
+      )}
 
-        {/* Selected Class Roster Drawer (5 cols) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Class Roster · {selectedClass.id}
-          </div>
+      {/* --- LESSON DETAIL MODAL --- */}
+      {viewingLesson && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95">
+            <button
+              type="button"
+              onClick={() => setViewingLesson(null)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
 
-          <div>
-            <h3 className="text-xl font-black text-[#0B1E2B] font-display">
-              {selectedClass.name}
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Next meeting: {selectedClass.nextMeeting}
-            </p>
-          </div>
-
-          {/* Small-group capacity bar */}
-          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Small-group capacity
-              </span>
-              <span className="font-bold text-slate-800">
-                {selectedClass.capacity}
-              </span>
-            </div>
-            <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-[#0A5C4C] rounded-full"
-                style={{ width: `${selectedClass.capacityPercent}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Learners list */}
-          <div className="space-y-2">
-            {selectedClass.learners.map((learner, idx) => (
-              <div
-                key={idx}
-                className="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between"
+            <div className="flex items-center gap-2 mb-2">
+              <Badge
+                variant="outline"
+                className="bg-emerald-50 text-emerald-800 border-emerald-200 text-[11px] font-bold"
               >
-                <div>
-                  <div className="font-bold text-xs text-[#0B1E2B]">
-                    {learner.name} · {learner.grade}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    Guardian: {learner.guardian}
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-800">
-                  {learner.status}
+                {viewingLesson.courseCode}
+              </Badge>
+              <Badge variant="outline" className="text-[11px] font-semibold">
+                {viewingLesson.teachingType} · Sec {viewingLesson.section}
+              </Badge>
+            </div>
+
+            <h3 className="text-xl font-black text-[#0B1E2B] font-display">
+              {viewingLesson.courseTitle}
+            </h3>
+
+            <div className="mt-4 pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-700">
+              <div className="flex items-center gap-2.5">
+                <Calendar className="w-4 h-4 text-[#0A5C4C]" />
+                <span>{getDayName(viewingLesson.dayIndex, viewingLesson.dayLabel)}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-[#0A5C4C]" />
+                <span>
+                  {viewingLesson.startTime} – {viewingLesson.endTime}
                 </span>
               </div>
-            ))}
-          </div>
-
-          {/* Note callout */}
-          <div className="p-3 bg-teal-50/80 border border-teal-200/80 rounded-xl flex items-start gap-2.5 text-xs text-teal-900">
-            <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
-            <div>{selectedClass.note}</div>
-          </div>
-
-          <button
-            type="button"
-            className="w-full py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
-          >
-            Add enrollment
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom Grid: Waitlist & Seat offer awaiting reply */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Waitlist · Math foundations A */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0B1E2B]">
-              Waitlist · Math foundations A
-            </h3>
-            <button className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer">
-              <span>View all 3</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="space-y-3 pt-1">
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-              <div className="font-bold text-xs text-[#0B1E2B]">
-                1. Arjun Mehta · Joined Nov 2
+              <div className="flex items-center gap-2.5">
+                <User className="w-4 h-4 text-[#0A5C4C]" />
+                <span>Tutor: {viewingLesson.tutorName || "—"}</span>
               </div>
-              <div className="text-[11px] text-slate-500">
-                Grade 6 · Mon 4:00 PM ET works for family · No seat charged
+              <div className="flex items-center gap-2.5">
+                <MapPin className="w-4 h-4 text-[#0A5C4C]" />
+                <span>Room: {viewingLesson.buildingRoom}</span>
               </div>
-              <button className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mt-1 cursor-pointer">
-                <span>Offer alternative class</span>
-                <ExternalLink className="w-3 h-3" />
-              </button>
             </div>
 
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-              <div className="font-bold text-xs text-[#0B1E2B]">
-                2. Sophie Tran · Joined Nov 3
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Grade 5 · Family requested next available seat
-              </div>
-              <button className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mt-1 cursor-pointer">
-                <span>Contact guardian</span>
-                <ExternalLink className="w-3 h-3" />
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setViewingLesson(null)}
+                className="px-5 py-2 bg-[#0A5C4C] text-white text-xs font-bold rounded-xl cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Seat offer awaiting a reply */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0B1E2B]">
-              Seat offer awaiting a reply
-            </h3>
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-              Reserved
-            </span>
-          </div>
-
-          <div className="space-y-3 pt-1">
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-              <div className="font-bold text-xs text-[#0B1E2B]">
-                Creative computing B · Lucas Reed
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Offer sent Nov 4, 3:00 PM ET · Expires Nov 6, 3:00 PM ET
-              </div>
-              <button className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mt-1 cursor-pointer">
-                <span>Send one reminder</span>
-                <ExternalLink className="w-3 h-3" />
+      {/* --- EDIT LESSON MODAL --- */}
+      {editingLesson && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8">
+            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-5">
+              <h2 className="text-xl font-black text-[#0B1E2B] font-display">
+                Edit Lesson
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingLesson(null)}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-3 bg-amber-50/80 border border-amber-200/70 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div>
-                An offer reserves a seat, not an enrollment. Confirm family acceptance before billing or adding to the roster.
+            {formError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                {formError}
               </div>
+            )}
+
+            <form onSubmit={handleEditSubmit} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Course Code <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingLesson.courseCode}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, courseCode: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Lesson Title <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editingLesson.courseTitle}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, courseTitle: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Day</label>
+                  <FormSelect
+                    value={String(editingLesson.dayIndex || 1)}
+                    onChange={(val) =>
+                      setEditingLesson({
+                        ...editingLesson,
+                        dayIndex: Number(val),
+                      })
+                    }
+                    options={DAYS_OPTIONS.map((d) => ({ value: String(d.index), label: d.label }))}
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Start Time</label>
+                  <input
+                    type="time"
+                    value={editingLesson.startTime}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, startTime: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">End Time</label>
+                  <input
+                    type="time"
+                    value={editingLesson.endTime}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, endTime: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Tutor</label>
+                  <input
+                    type="text"
+                    value={editingLesson.tutorName || ""}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, tutorName: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Room / Classroom</label>
+                  <input
+                    type="text"
+                    value={editingLesson.buildingRoom}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, buildingRoom: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Section</label>
+                  <input
+                    type="text"
+                    value={editingLesson.section}
+                    onChange={(e) =>
+                      setEditingLesson({ ...editingLesson, section: e.target.value })
+                    }
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Type</label>
+                  <FormSelect
+                    value={editingLesson.teachingType === "LAB" ? "LAB" : "LECT"}
+                    onChange={(val) =>
+                      setEditingLesson({
+                        ...editingLesson,
+                        teachingType: val as "LECT" | "LAB",
+                      })
+                    }
+                    options={[
+                      { value: "LECT", label: "Lecture (LECT)" },
+                      { value: "LAB", label: "Lab / Practical (LAB)" },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingLesson(null)}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white font-bold rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+                >
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- DELETE LESSON MODAL --- */}
+      {deletingLesson && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 border border-slate-200 shadow-2xl text-center animate-in fade-in zoom-in-95">
+            <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">Delete Lesson</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Are you sure you want to delete{" "}
+              <strong className="text-slate-800">{deletingLesson.courseTitle}</strong>?
+            </p>
+
+            <div className="flex items-center justify-center gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => setDeletingLesson(null)}
+                className="px-4 py-2 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleteMutation.isPending}
+                onClick={handleDeleteConfirm}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer disabled:opacity-60"
+              >
+                {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
-

@@ -1,27 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
   Plus,
   Search,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-  AlertCircle,
   CheckCircle2,
-  FileText,
-  SlidersHorizontal,
   X,
   Edit2,
   Trash2,
   Eye,
-  DollarSign,
-  Layers,
-  GraduationCap,
-  Sparkles,
   AlertTriangle,
+  Loader2,
+  BookOpen,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -34,12 +26,25 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ImageUploadField } from "@/components/shared/ImageUploadField";
-import { programsService } from "@/lib/api/programs";
-import { useProgramsQuery } from "@/hooks/api";
-import { ProgramItem } from "@/lib/api";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/shared/TablePagination";
+import {
+  TableToolbar,
+  SearchInput,
+  FilterSelect,
+} from "@/components/shared/TableToolbar";
+import { FormSelect } from "@/components/shared/CustomSelect";
+import {
+  useProgramsQuery,
+  useCreateProgramMutation,
+  useUpdateProgramMutation,
+  useDeleteProgramMutation,
+  useSubjectsQuery,
+} from "@/hooks/api";
 
 export interface AdminProgramItem {
   id: string;
+  slug?: string;
   name: string;
   subject: string;
   grades: string;
@@ -52,37 +57,7 @@ export interface AdminProgramItem {
   thumbnail?: string;
 }
 
-// 2 sample items aligned with DB
-const INITIAL_PROGRAMS: AdminProgramItem[] = [
-  {
-    id: "PR-001",
-    name: "Algebra I, minus the overwhelm",
-    subject: "Mathematics",
-    grades: "7-10",
-    format: "One-to-one",
-    enrolled: 32,
-    state: "Published",
-    price: "$240/month",
-    promise: "Build confidence with linear equations, graphing and real-world word problems.",
-    delivery: "One-to-one · 60 min · 8 lessons / month",
-    thumbnail: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=600&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "PR-002",
-    name: "Math that clicks",
-    subject: "Mathematics",
-    grades: "4-8",
-    format: "Both formats",
-    enrolled: 28,
-    state: "Published",
-    price: "$210/month",
-    promise: "Master fractions, decimals, ratios and foundational number sense without memorization drills.",
-    delivery: "Both formats · 60 min · 4-8 lessons / month",
-    thumbnail: "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=600&auto=format&fit=crop&q=80",
-  },
-];
-
-const SUBJECT_OPTIONS = [
+const BASE_SUBJECT_OPTIONS = [
   "Mathematics",
   "Science",
   "English",
@@ -91,34 +66,70 @@ const SUBJECT_OPTIONS = [
   "Social Studies",
 ];
 
-const GRADE_OPTIONS = ["K-3", "4-6", "7-9", "10-12", "All Levels"];
-const FORMAT_OPTIONS = ["One-to-one", "Group · 3–5", "Both formats"];
+const GRADE_OPTIONS = ["K-3", "4-6", "7-9", "10-12", "Grades K-5", "Grades 6-8", "Grades 9-12", "All Levels"];
+const FORMAT_OPTIONS = ["One-to-one", "Small group · 3–5", "Both formats"];
+
+const parsePriceNumber = (priceText: string): number => {
+  const num = parseFloat(priceText.replace(/[^0-9.]/g, ""));
+  return Number.isNaN(num) ? 240 : num;
+};
 
 export default function AdminProgramsPage() {
-  const [programs, setPrograms] = useState<AdminProgramItem[]>(INITIAL_PROGRAMS);
   const [selectedTab, setSelectedTab] = useState("all");
+  const [subjectFilter, setSubjectFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  const { data: dbPrograms, isLoading: isProgramsLoading } = useProgramsQuery();
+  // Live database queries & mutations
+  const { data: dbPrograms, isLoading: isProgramsLoading } = useProgramsQuery({ all: "true" });
+  const { data: dbSubjects } = useSubjectsQuery();
+  const createMutation = useCreateProgramMutation();
+  const updateMutation = useUpdateProgramMutation();
+  const deleteMutation = useDeleteProgramMutation();
 
-  React.useEffect(() => {
-    if (dbPrograms && dbPrograms.length > 0) {
-      const mapped: AdminProgramItem[] = dbPrograms.map((p) => ({
+  const subjectOptions = useMemo(() => {
+    const dynamicNames = (dbSubjects || [])
+      .map((s) => s.name || s.title)
+      .filter((n): n is string => Boolean(n));
+    return Array.from(new Set([...dynamicNames, ...BASE_SUBJECT_OPTIONS]));
+  }, [dbSubjects]);
+
+  const programs: AdminProgramItem[] = useMemo(() => {
+    if (!dbPrograms) return [];
+    return dbPrograms.map((p) => {
+      const formatVal = p.format || "One-to-one";
+      const durationVal = p.duration || "60 min";
+      const lessonsVal = p.lessonsCount || 8;
+      const statusVal =
+        p.status === "draft"
+          ? "Draft"
+          : p.status === "archived" || p.isActive === false
+          ? "Archived"
+          : "Published";
+      const priceVal =
+        p.priceText ||
+        (p.tuitionFee
+          ? `$${p.tuitionFee}/month`
+          : p.price
+          ? `$${p.price}/month`
+          : "$240/month");
+
+      return {
         id: p._id,
+        slug: p.slug,
         name: p.title,
-        subject: p.curriculum || "General",
-        grades: p.gradeLevel || "All Levels",
-        format: "Both formats",
+        subject: p.subject || p.curriculum || "General",
+        grades: p.gradeLevel || p.level || "All Levels",
+        format: formatVal,
         enrolled: 0,
-        state: p.status === "active" ? "Published" : p.status === "draft" ? "Draft" : "Archived",
-        price: p.tuitionFee ? `$${p.tuitionFee}/month` : "$200/month",
+        state: statusVal,
+        price: priceVal,
         promise: p.description || "",
-        delivery: "60 min · 4-8 lessons / month",
+        delivery: `${formatVal} · ${durationVal} · ${lessonsVal} lessons / month`,
         thumbnail: p.thumbnail,
-      }));
-      setPrograms(mapped);
-    }
+      };
+    });
   }, [dbPrograms]);
 
   // Modals state
@@ -126,11 +137,10 @@ export default function AdminProgramsPage() {
   const [createForm, setCreateForm] = useState({
     name: "",
     subject: "Mathematics",
-    grades: "7-10",
+    grades: "7-9",
     format: "One-to-one",
     price: "$240/month",
     promise: "",
-    delivery: "One-to-one · 60 min · 8 lessons / month",
     state: "Published" as "Published" | "Draft",
     thumbnail: "",
   });
@@ -152,37 +162,49 @@ export default function AdminProgramsPage() {
   // --- CRUD: CREATE ---
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createForm.name || !createForm.subject) return;
+    if (!createForm.name.trim()) {
+      setFormError("Program title is required.");
+      return;
+    }
 
-    const newId = `PR-00${programs.length + 1}`;
-    const newProgram: AdminProgramItem = {
-      id: newId,
-      name: createForm.name,
-      subject: createForm.subject,
-      grades: createForm.grades,
-      format: createForm.format,
-      enrolled: 0,
-      state: createForm.state,
-      price: createForm.price,
-      promise: createForm.promise,
-      delivery: createForm.delivery,
-      thumbnail: createForm.thumbnail,
-    };
+    setFormError(null);
+    const numericFee = parsePriceNumber(createForm.price);
 
-    setPrograms([newProgram, ...programs]);
-    showNotice(`Program "${newProgram.name}" created successfully!`);
-    setIsCreateOpen(false);
-    setCreateForm({
-      name: "",
-      subject: "Mathematics",
-      grades: "7-10",
-      format: "One-to-one",
-      price: "$240/month",
-      promise: "",
-      delivery: "One-to-one · 60 min · 8 lessons / month",
-      state: "Published",
-      thumbnail: "",
-    });
+    try {
+      await createMutation.mutateAsync({
+        title: createForm.name.trim(),
+        subject: createForm.subject,
+        curriculum: createForm.subject,
+        category: createForm.subject,
+        gradeLevel: createForm.grades,
+        level: createForm.grades,
+        format: createForm.format,
+        description:
+          createForm.promise.trim() ||
+          `Personalized ${createForm.subject} pathway tailored to student pace and curriculum.`,
+        tuitionFee: numericFee,
+        price: numericFee,
+        priceText: createForm.price.trim() || `$${numericFee}/month`,
+        thumbnail: createForm.thumbnail,
+        status: createForm.state === "Published" ? "active" : "draft",
+        isActive: createForm.state === "Published",
+      });
+
+      showNotice(`Program "${createForm.name}" saved to database!`);
+      setIsCreateOpen(false);
+      setCreateForm({
+        name: "",
+        subject: subjectOptions[0] || "Mathematics",
+        grades: "7-9",
+        format: "One-to-one",
+        price: "$240/month",
+        promise: "",
+        state: "Published",
+        thumbnail: "",
+      });
+    } catch (err: any) {
+      setFormError(err.message || "Failed to create program. Please try again.");
+    }
   };
 
   // --- CRUD: UPDATE ---
@@ -190,27 +212,63 @@ export default function AdminProgramsPage() {
     e.preventDefault();
     if (!editingProgram) return;
 
-    setPrograms((prev) =>
-      prev.map((p) => (p.id === editingProgram.id ? editingProgram : p))
-    );
-    showNotice(`Program "${editingProgram.name}" updated successfully!`);
-    setIsEditOpen(false);
-    setEditingProgram(null);
+    setFormError(null);
+    const numericFee = parsePriceNumber(editingProgram.price);
+
+    try {
+      await updateMutation.mutateAsync({
+        id: editingProgram.id,
+        payload: {
+          title: editingProgram.name.trim(),
+          subject: editingProgram.subject,
+          curriculum: editingProgram.subject,
+          category: editingProgram.subject,
+          gradeLevel: editingProgram.grades,
+          level: editingProgram.grades,
+          format: editingProgram.format,
+          description: editingProgram.promise.trim(),
+          tuitionFee: numericFee,
+          price: numericFee,
+          priceText: editingProgram.price.trim() || `$${numericFee}/month`,
+          thumbnail: editingProgram.thumbnail,
+          status:
+            editingProgram.state === "Published"
+              ? "active"
+              : editingProgram.state === "Draft"
+              ? "draft"
+              : "archived",
+          isActive: editingProgram.state === "Published",
+        },
+      });
+
+      showNotice(`Program "${editingProgram.name}" updated in database!`);
+      setIsEditOpen(false);
+      setEditingProgram(null);
+    } catch (err: any) {
+      setFormError(err.message || "Failed to update program. Please try again.");
+    }
   };
 
   // --- CRUD: DELETE ---
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (!deletingProgram) return;
 
-    setPrograms((prev) => prev.filter((p) => p.id !== deletingProgram.id));
-    showNotice(`Program "${deletingProgram.name}" deleted.`);
-    setIsDeleteOpen(false);
-    setDeletingProgram(null);
+    try {
+      await deleteMutation.mutateAsync(deletingProgram.id);
+      showNotice(`Program "${deletingProgram.name}" deleted from database.`);
+      setIsDeleteOpen(false);
+      setDeletingProgram(null);
+    } catch (err: any) {
+      alert("Failed to delete program: " + (err.message || "Unknown error"));
+    }
   };
 
   const filteredPrograms = programs.filter((p) => {
     if (selectedTab === "published" && p.state !== "Published") return false;
     if (selectedTab === "drafts" && p.state !== "Draft") return false;
+    if (subjectFilter !== "all" && p.subject.toLowerCase() !== subjectFilter.toLowerCase()) {
+      return false;
+    }
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
@@ -222,6 +280,11 @@ export default function AdminProgramsPage() {
     return true;
   });
 
+  const pagination = usePagination(filteredPrograms, 50);
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || selectedTab !== "all" || subjectFilter !== "all";
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+
   return (
     <div className="space-y-6 sm:space-y-8 pb-12 font-sans">
       {/* Toast Notice */}
@@ -232,34 +295,27 @@ export default function AdminProgramsPage() {
         </div>
       )}
 
-      {/* Breadcrumb & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold tracking-wider uppercase text-slate-400 font-mono block mb-1.5">
-            Admin Workspace · Academic Programs &amp; Curriculum
-          </span>
-          <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-black text-[#0B1E2B] tracking-tight font-display">
-            Programs &amp; Course Pathways
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-1.5 leading-relaxed">
-            Manage course pathways, upload cover visuals (stored in local /uploads/programs), and configure curriculum specs.
-          </p>
-        </div>
+      {/* Clean Single-Line Header */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+          Programs
+        </h1>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-xs transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create New Program</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setFormError(null);
+            setIsCreateOpen(true);
+          }}
+          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Program</span>
+        </button>
       </div>
 
-      {/* 4 Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 3 Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
             Total Programs
@@ -267,101 +323,65 @@ export default function AdminProgramsPage() {
           <div className="text-2xl font-black text-[#0B1E2B] font-display">
             {programs.length}
           </div>
-          <span className="text-[11px] text-emerald-700 font-semibold mt-1 inline-flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            {programs.filter((p) => p.state === "Published").length} Published
-          </span>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Active Enrollments
+            Published
           </span>
-          <div className="text-2xl font-black text-[#0B1E2B] font-display">
-            {programs.reduce((acc, p) => acc + p.enrolled, 0)}
+          <div className="text-2xl font-black text-[#0A5C4C] font-display">
+            {programs.filter((p) => p.state === "Published").length}
           </div>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            Across middle &amp; high school
-          </span>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Subjects Offered
+            Subjects Covered
           </span>
           <div className="text-2xl font-black text-[#0B1E2B] font-display">
             {new Set(programs.map((p) => p.subject)).size}
           </div>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            STEM, Humanities &amp; SAT
-          </span>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Media Storage
-          </span>
-          <div className="text-sm font-bold text-emerald-800 font-mono mt-1">
-            /uploads/programs
-          </div>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            Local + Cloud S3/Cloudinary ready
-          </span>
-        </div>
-      </div>
-
-      {/* Tabs and Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 border-b md:border-b-0 pb-2 md:pb-0 border-slate-100">
-          <button
-            type="button"
-            onClick={() => setSelectedTab("all")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              selectedTab === "all"
-                ? "bg-[#0A5C4C] text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            All Programs ({programs.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab("published")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              selectedTab === "published"
-                ? "bg-[#0A5C4C] text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            Published ({programs.filter((p) => p.state === "Published").length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab("drafts")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              selectedTab === "drafts"
-                ? "bg-[#0A5C4C] text-white shadow-2xs"
-                : "text-slate-600 hover:bg-slate-100"
-            }`}
-          >
-            Drafts ({programs.filter((p) => p.state === "Draft").length})
-          </button>
-        </div>
-
-        <div className="relative flex-1 md:max-w-xs">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search programs by title or subject..."
-            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-          />
         </div>
       </div>
 
       {/* Programs Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <TableToolbar
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search title, subject, grades..."
+            />
+          }
+          showReset={hasActiveFilters}
+          onReset={() => {
+            setSearchQuery("");
+            setSelectedTab("all");
+            setSubjectFilter("all");
+          }}
+        >
+          <FilterSelect
+            label="Subject"
+            value={subjectFilter}
+            onChange={setSubjectFilter}
+            options={[
+              { value: "all", label: "All Subjects" },
+              ...subjectOptions.map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <FilterSelect
+            label="Status"
+            value={selectedTab}
+            onChange={setSelectedTab}
+            options={[
+              { value: "all", label: "All" },
+              { value: "published", label: "Published" },
+              { value: "drafts", label: "Draft" },
+            ]}
+          />
+        </TableToolbar>
+
         <div className="overflow-x-auto">
           <Table className="w-full text-left">
             <TableHeader>
@@ -369,15 +389,15 @@ export default function AdminProgramsPage() {
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program &amp; Visual</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subject</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Grades</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Format</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Pricing</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Enrollment</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Status</TableHead>
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100 text-xs">
               {isProgramsLoading ? (
-                Array.from({ length: 2 }).map((_, idx) => (
+                Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`prog-skeleton-${idx}`}>
                     <TableCell className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
@@ -395,10 +415,10 @@ export default function AdminProgramsPage() {
                       <Skeleton className="h-4 w-12" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-4 w-16" />
+                      <Skeleton className="h-4 w-20" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-4 w-14" />
+                      <Skeleton className="h-4 w-16" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
                       <Skeleton className="h-5 w-20 rounded-full" />
@@ -414,12 +434,18 @@ export default function AdminProgramsPage() {
                 ))
               ) : filteredPrograms.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-8 text-center text-slate-400">
-                    No programs found matching &quot;{searchQuery}&quot;
+                  <TableCell colSpan={7} className="py-12 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
+                      <BookOpen className="w-8 h-8 text-slate-300" />
+                      <p className="text-sm font-bold text-slate-700">No programs found</p>
+                      <p className="text-xs text-slate-400">
+                        Click &quot;Create New Program&quot; above to add your first program pathway to the database.
+                      </p>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredPrograms.map((program) => (
+                pagination.pageItems.map((program) => (
                   <TableRow key={program.id} className="hover:bg-slate-50/60 transition-colors">
                     {/* Program Cover & Name */}
                     <TableCell className="py-3.5 px-4">
@@ -461,15 +487,14 @@ export default function AdminProgramsPage() {
                       {program.grades}
                     </TableCell>
 
+                    {/* Format */}
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {program.format}
+                    </TableCell>
+
                     {/* Price */}
                     <TableCell className="py-3.5 px-4 font-bold text-slate-900">
                       {program.price}
-                    </TableCell>
-
-                    {/* Enrolled */}
-                    <TableCell className="py-3.5 px-4">
-                      <span className="font-bold text-[#0B1E2B]">{program.enrolled}</span>
-                      <span className="text-[11px] text-slate-400 ml-1">students</span>
                     </TableCell>
 
                     {/* State */}
@@ -508,6 +533,7 @@ export default function AdminProgramsPage() {
                         <button
                           type="button"
                           onClick={() => {
+                            setFormError(null);
                             setEditingProgram(program);
                             setIsEditOpen(true);
                           }}
@@ -535,6 +561,15 @@ export default function AdminProgramsPage() {
             </TableBody>
           </Table>
         </div>
+
+        <TablePagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
       </div>
 
       {/* --- CREATE PROGRAM MODAL --- */}
@@ -557,12 +592,17 @@ export default function AdminProgramsPage() {
                 Create New Program Pathway
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Upload course cover visual (saved in local /uploads/programs), define outcomes, and set pricing.
+                Upload course cover visual, define outcomes, and publish directly to the client-side Programs page.
               </p>
             </div>
 
+            {formError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                {formError}
+              </div>
+            )}
+
             <form onSubmit={handleCreateSubmit} className="space-y-4">
-              {/* Image Upload Component */}
               <ImageUploadField
                 label="Course Cover Visual / Thumbnail"
                 value={createForm.thumbnail}
@@ -591,51 +631,33 @@ export default function AdminProgramsPage() {
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Subject Field
                   </label>
-                  <select
+                  <FormSelect
                     value={createForm.subject}
-                    onChange={(e) => setCreateForm({ ...createForm, subject: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-                  >
-                    {SUBJECT_OPTIONS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, subject: val })}
+                    options={subjectOptions.map((s) => ({ value: s, label: s }))}
+                  />
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Grade Range
                   </label>
-                  <select
+                  <FormSelect
                     value={createForm.grades}
-                    onChange={(e) => setCreateForm({ ...createForm, grades: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-                  >
-                    {GRADE_OPTIONS.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, grades: val })}
+                    options={GRADE_OPTIONS.map((g) => ({ value: g, label: g }))}
+                  />
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Delivery Format
                   </label>
-                  <select
+                  <FormSelect
                     value={createForm.format}
-                    onChange={(e) => setCreateForm({ ...createForm, format: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-                  >
-                    {FORMAT_OPTIONS.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, format: val })}
+                    options={FORMAT_OPTIONS.map((f) => ({ value: f, label: f }))}
+                  />
                 </div>
 
                 <div>
@@ -705,9 +727,11 @@ export default function AdminProgramsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  disabled={isSaving}
+                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
-                  Create Program
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Create Program</span>
                 </button>
               </div>
             </form>
@@ -736,6 +760,12 @@ export default function AdminProgramsPage() {
               </h2>
             </div>
 
+            {formError && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                {formError}
+              </div>
+            )}
+
             <form onSubmit={handleEditSubmit} className="space-y-4">
               <ImageUploadField
                 label="Course Cover Visual / Thumbnail"
@@ -763,17 +793,39 @@ export default function AdminProgramsPage() {
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Subject Field
                   </label>
-                  <select
+                  <FormSelect
                     value={editingProgram.subject}
-                    onChange={(e) => setEditingProgram({ ...editingProgram, subject: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-                  >
-                    {SUBJECT_OPTIONS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setEditingProgram({ ...editingProgram, subject: val })}
+                    options={Array.from(new Set([editingProgram.subject, ...subjectOptions])).map(
+                      (s) => ({ value: s, label: s })
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">
+                    Grade Range
+                  </label>
+                  <FormSelect
+                    value={editingProgram.grades}
+                    onChange={(val) => setEditingProgram({ ...editingProgram, grades: val })}
+                    options={Array.from(new Set([editingProgram.grades, ...GRADE_OPTIONS])).map(
+                      (g) => ({ value: g, label: g })
+                    )}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">
+                    Delivery Format
+                  </label>
+                  <FormSelect
+                    value={editingProgram.format}
+                    onChange={(val) => setEditingProgram({ ...editingProgram, format: val })}
+                    options={Array.from(new Set([editingProgram.format, ...FORMAT_OPTIONS])).map(
+                      (f) => ({ value: f, label: f })
+                    )}
+                  />
                 </div>
 
                 <div>
@@ -841,9 +893,11 @@ export default function AdminProgramsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                  disabled={isSaving}
+                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
-                  Save Program
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Save Program</span>
                 </button>
               </div>
             </form>
@@ -879,7 +933,7 @@ export default function AdminProgramsPage() {
                 {viewingProgram.subject}
               </span>
               <span className="font-semibold text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded">
-                Grades {viewingProgram.grades}
+                {viewingProgram.grades}
               </span>
             </div>
 
@@ -899,13 +953,17 @@ export default function AdminProgramsPage() {
                 <span className="font-semibold text-slate-500">Tuition:</span>
                 <span className="font-bold text-slate-900">{viewingProgram.price}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span className="font-semibold text-slate-500">Enrolled Students:</span>
-                <span className="font-bold text-emerald-700">{viewingProgram.enrolled} active</span>
-              </div>
             </div>
 
-            <div className="mt-5 pt-3 border-t border-slate-100 flex justify-end">
+            <div className="mt-5 pt-3 border-t border-slate-100 flex justify-between items-center">
+              <Link
+                href={`/programs/${viewingProgram.slug || viewingProgram.id}`}
+                target="_blank"
+                className="text-xs font-bold text-[#0A5C4C] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Open client page</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
               <button
                 type="button"
                 onClick={() => setIsViewOpen(false)}
@@ -927,7 +985,7 @@ export default function AdminProgramsPage() {
             </div>
             <h3 className="text-base font-bold text-slate-900">Delete Program</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Are you sure you want to delete <strong className="text-slate-800">{deletingProgram.name}</strong>? This will remove the course pathway from the public catalog.
+              Are you sure you want to delete <strong className="text-slate-800">{deletingProgram.name}</strong>? This will permanently remove the course pathway from MongoDB and the public catalog.
             </p>
 
             <div className="flex items-center justify-center gap-3 mt-6">
@@ -940,10 +998,11 @@ export default function AdminProgramsPage() {
               </button>
               <button
                 type="button"
+                disabled={deleteMutation.isPending}
                 onClick={handleDeleteConfirm}
-                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-60"
               >
-                Delete Program
+                {deleteMutation.isPending ? "Deleting..." : "Delete Program"}
               </button>
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   TutorPayload,
   TutorsFilterParams,
 } from "@/utils/api-requests/tutors";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useTutorsQuery(filters?: TutorsFilterParams) {
@@ -31,6 +32,7 @@ export function useCreateTutorMutation() {
     mutationFn: (payload: TutorPayload) => createTutor(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
+      broadcastDbSync("tutors");
     },
   });
 }
@@ -43,6 +45,7 @@ export function useUpdateTutorMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.detail(variables.id) });
+      broadcastDbSync("tutors");
     },
   });
 }
@@ -53,6 +56,7 @@ export function useDeleteTutorMutation() {
     mutationFn: (id: string) => deleteTutor(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
+      broadcastDbSync("tutors");
     },
   });
 }

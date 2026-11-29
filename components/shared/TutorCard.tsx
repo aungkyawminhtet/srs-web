@@ -1,34 +1,76 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, GraduationCap, Star, Languages } from "lucide-react";
-import { Tutor } from "@/lib/data";
+import { ArrowUpRight, GraduationCap, Star } from "lucide-react";
 
-export function TutorCard({ tutor }: { tutor: Tutor }) {
-  const firstName = tutor.name.split(" ")[0];
+export interface UnifiedTutorDisplay {
+  id: string;
+  _id?: string;
+  name: string;
+  image?: string;
+  avatar?: string;
+  role?: string;
+  title?: string;
+  gradeRange?: string;
+  rating?: number;
+  sessionCount?: number;
+  experienceYears?: number;
+  education?: string;
+  languages?: string[];
+  subjects?: Array<{ id?: string; title: string }>;
+  specialization?: string[];
+}
+
+export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
+  const firstName = tutor.name ? tutor.name.split(" ")[0] : "Tutor";
+  const tutorId = tutor.id || tutor._id;
+  const tutorImage =
+    tutor.avatar ||
+    tutor.image ||
+    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80";
+
+  const ratingVal = typeof tutor.rating === "number" ? tutor.rating : 4.9;
+  const countVal = tutor.sessionCount || (tutor.experienceYears ? `${tutor.experienceYears}y exp` : "12+");
+  const roleDisplay = tutor.title || tutor.role || "Academic Mentor";
+  const educationDisplay = tutor.education || "Certified Academic Instructor";
+
+  // Normalize subjects badges strictly from tutor data
+  const subjectList: string[] =
+    tutor.subjects && tutor.subjects.length > 0
+      ? tutor.subjects.map((s: any) => (typeof s === "string" ? s : s.title))
+      : tutor.specialization && tutor.specialization.length > 0
+      ? tutor.specialization
+      : tutor.subject
+      ? String(tutor.subject)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+
+  const languagesList = tutor.languages && tutor.languages.length > 0
+    ? tutor.languages.join(" & ")
+    : "English";
 
   return (
     <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
       <div>
-        {/* Large Prominent Photo Container */}
+        {/* Photo Container */}
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-          <Image
-            src={tutor.image}
-            alt={tutor.name}
-            fill
-            sizes="(max-width: 768px) 100vw, 380px"
-            className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={tutorImage}
+            alt={tutor.name || "Tutor avatar"}
+            className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
           />
           {/* Top-left Grade Badge */}
           <div className="absolute top-3.5 left-3.5 bg-white/95 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-semibold text-slate-700 shadow-xs">
-            {tutor.gradeRange}
+            {tutor.gradeRange || "Grades 6–12"}
           </div>
 
           {/* Top-right Star Rating Badge */}
           <div className="absolute top-3.5 right-3.5 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-xs font-bold text-slate-800 flex items-center gap-1 shadow-xs">
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-            <span>{tutor.rating.toFixed(1)}</span>
-            <span className="text-slate-400 font-normal">({tutor.sessionCount})</span>
+            <span>{ratingVal.toFixed(1)}</span>
+            <span className="text-slate-400 font-normal">({countVal})</span>
           </div>
         </div>
 
@@ -36,7 +78,7 @@ export function TutorCard({ tutor }: { tutor: Tutor }) {
         <div className="p-6 sm:p-7">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0A5C4C] mb-1.5">
             <GraduationCap className="w-4 h-4 text-[#0A5C4C] shrink-0" />
-            <span className="truncate">{tutor.education}</span>
+            <span className="truncate">{educationDisplay}</span>
           </div>
 
           <h3 className="text-2xl font-bold text-slate-900 mb-1 group-hover:text-[#0A5C4C] transition-colors font-display">
@@ -44,17 +86,17 @@ export function TutorCard({ tutor }: { tutor: Tutor }) {
           </h3>
 
           <div className="text-xs font-semibold uppercase tracking-wider text-[#0A5C4C] mb-3">
-            {tutor.role} • {tutor.languages.join(" & ")}
+            {roleDisplay} • {languagesList}
           </div>
 
           {/* Subject Badges */}
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {tutor.subjects.map((sub, sIdx) => (
+            {subjectList.slice(0, 3).map((subName, sIdx) => (
               <span
                 key={sIdx}
                 className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EAF5F2] text-[#0A5C4C]"
               >
-                {sub.title}
+                {subName}
               </span>
             ))}
           </div>
@@ -64,7 +106,7 @@ export function TutorCard({ tutor }: { tutor: Tutor }) {
       {/* Full-width Action Link Button */}
       <div className="px-6 pb-6 pt-2">
         <Link
-          href={`/tutors/${tutor.id}`}
+          href={`/tutors/${tutorId}`}
           className="w-full py-3.5 rounded-full bg-[#0B1E2B] hover:bg-[#0A5C4C] text-white text-sm font-bold transition-all flex items-center justify-center gap-2 group/btn shadow-xs hover:shadow"
         >
           <span>Meet {firstName}</span>
@@ -74,3 +116,4 @@ export function TutorCard({ tutor }: { tutor: Tutor }) {
     </div>
   );
 }
+export default TutorCard;

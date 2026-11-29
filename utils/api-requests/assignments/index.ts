@@ -4,16 +4,23 @@ import type { AssignmentItem } from "@/lib/api/types";
 export interface AssignmentPayload {
   studentId?: string;
   courseId?: string;
+  course?: string;
   courseTitle: string;
   title: string;
   description?: string;
+  maxPoints?: number;
   dueDate: string;
   advisorName?: string;
   advisorId?: string;
-  status?: "pending" | "submitted" | "graded" | "late";
+  status?: "assigned" | "missing" | "done" | "pending" | "submitted" | "graded" | "late";
+  grade?: string;
+  feedback?: string;
+  submissions?: any[];
 }
 
 export interface SubmitWorkPayload {
+  studentId?: string;
+  studentName?: string;
   submissionLink?: string;
   submissionAttachment?: string;
   submissionNotes?: string;

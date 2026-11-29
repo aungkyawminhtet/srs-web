@@ -1,228 +1,214 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { BookOpen, Search, ExternalLink, Edit2 } from "lucide-react";
 import {
-  BookOpen,
-  ArrowUpRight,
-  Search,
-  Layers,
-  GraduationCap,
-  Calendar,
-  FileCheck2,
-  Clock,
-  ExternalLink,
-  ShieldAlert,
-} from "lucide-react";
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getStoredAuth } from "@/lib/api/client";
-import { PROGRAMS, Program } from "@/lib/data";
-import { instructorStore, Instructor } from "@/lib/instructorStore";
+import { useProgramsQuery } from "@/hooks/api";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/shared/TablePagination";
+import {
+  TableToolbar,
+  SearchInput,
+  FilterSelect,
+} from "@/components/shared/TableToolbar";
 
 export default function InstructorCoursesPage() {
-  const [instructor, setInstructor] = useState<Instructor | null>(null);
-  const [assignedPrograms, setAssignedPrograms] = useState<Program[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [subjectFilter, setSubjectFilter] = useState("all");
 
-  useEffect(() => {
-    const auth = getStoredAuth();
-    let current: Instructor | undefined;
+  const { data: dbPrograms, isLoading } = useProgramsQuery();
+  const programs = dbPrograms ?? [];
 
-    if (auth?.email) {
-      current = instructorStore.getInstructorByEmail(auth.email);
-    }
-    if (!current) {
-      current = instructorStore.getInstructorById("INS-101");
-    }
+  const subjectOptions = useMemo(() => {
+    const subs = programs
+      .map((p) => p.subject || p.curriculum)
+      .filter((s): s is string => Boolean(s));
+    return Array.from(new Set(subs));
+  }, [programs]);
 
-    if (current) {
-      setInstructor(current);
-      const courseIds = current.assignedCourses || ["math-that-clicks", "algebra-with-confidence"];
-      const matched = PROGRAMS.filter((p) => courseIds.includes(p.id));
-      setAssignedPrograms(matched);
-    }
-    setIsLoading(false);
-  }, []);
+  const filtered = useMemo(() => {
+    return programs.filter((p) => {
+      const subj = p.subject || p.curriculum || "General";
+      if (subjectFilter !== "all" && subj !== subjectFilter) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        return (
+          p.title.toLowerCase().includes(q) ||
+          subj.toLowerCase().includes(q) ||
+          (p.gradeLevel || p.level || "").toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [programs, subjectFilter, searchQuery]);
 
-  const filtered = assignedPrograms.filter((p) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      p.title.toLowerCase().includes(q) ||
-      p.grades.toLowerCase().includes(q) ||
-      p.categoryTag.toLowerCase().includes(q)
-    );
-  });
+  const pagination = usePagination(filtered, 50);
+  const hasActiveFilters = Boolean(searchQuery.trim()) || subjectFilter !== "all";
 
   return (
-    <div className="space-y-6">
-      {/* Breadcrumb & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
-            My Course Outlines &amp; Syllabi
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage curriculum modules, lesson breakdowns, and classroom resources for your authorized courses.
-          </p>
-        </div>
-
-        <div className="bg-emerald-50 border border-emerald-200/80 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[#0A5C4C] flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-[#0A5C4C]" />
-          <span>{assignedPrograms.length} Courses Assigned by Admin</span>
-        </div>
-      </div>
-
-      {/* Search Bar */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search your assigned courses by title, grade or category..."
-            className="w-full pl-10 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-          />
-        </div>
-      </div>
-
-      {/* Course Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {isLoading ? (
-          Array.from({ length: 2 }).map((_, idx) => (
-            <div
-              key={`crs-skel-${idx}`}
-              className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-2xs space-y-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Skeleton className="w-12 h-12 rounded-2xl" />
-                  <div className="space-y-1.5">
-                    <Skeleton className="h-5 w-44" />
-                    <Skeleton className="h-3 w-28" />
-                  </div>
-                </div>
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </div>
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-20 w-full rounded-2xl" />
-              <div className="pt-3 border-t border-slate-100 flex justify-between">
-                <Skeleton className="h-4 w-28" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-8 w-24 rounded-xl" />
-                  <Skeleton className="h-8 w-28 rounded-xl" />
-                </div>
-              </div>
-            </div>
-          ))
-        ) : (
-          filtered.map((prog) => {
-          const outline = instructorStore.getCourseOutline(prog.id);
-          const modules = outline?.modules || [];
-          const lessonsCount = modules.reduce(
-            (sum, m) => sum + (m.lessons?.length || 0),
-            0
-          );
-
-          return (
-            <div
-              key={prog.id}
-              className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center font-bold shadow-2xs">
-                      <BookOpen className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-black text-[#0B1E2B] font-display">
-                        {prog.title}
-                      </h2>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-slate-500 font-semibold">
-                          {prog.grades}
-                        </span>
-                        <span className="text-slate-300">·</span>
-                        <Badge
-                          variant="secondary"
-                          className="bg-slate-100 text-slate-700 text-[10px]"
-                        >
-                          {prog.categoryTag}
-                        </Badge>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Badge className="bg-emerald-100 text-emerald-800 border-none text-[10px] font-bold">
-                    Active
-                  </Badge>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {prog.description}
-                </p>
-
-                {/* Modules breakdown preview */}
-                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Curriculum Modules ({modules.length})
-                  </span>
-                  <div className="space-y-1">
-                    {modules.slice(0, 3).map((mod, i) => (
-                      <div
-                        key={mod.id || i}
-                        className="flex items-center justify-between text-slate-700 text-[11px]"
-                      >
-                        <span className="font-semibold truncate">
-                          Module {mod.moduleNumber}: {mod.title}
-                        </span>
-                        <span className="text-slate-400 shrink-0 text-[10px]">
-                          {mod.lessons?.length || 0} lessons
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                <div className="text-xs text-slate-400">
-                  <strong className="text-slate-700">{lessonsCount}</strong> total lessons
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={`/instructor/assignments?course=${prog.id}`}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors"
-                  >
-                    Assignments
-                  </Link>
-                  <Link
-                    href={`/instructor/courses/${prog.id}`}
-                    className="px-4 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Manage Outline</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          );
-        })
-        )}
-      </div>
-
-      {/* Role Notice */}
-      <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-600 flex items-center gap-3">
-        <ShieldAlert className="w-4 h-4 text-slate-400 shrink-0" />
-        <span>
-          Access to other Fun &amp; Learn programs (e.g. Science, Coding, Humanities) is restricted to their assigned instructors as configured by the school owner.
+    <div className="space-y-6 pb-12 font-sans">
+      {/* Clean Single-Line Header */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+          Courses
+        </h1>
+        <span className="text-xs font-semibold text-slate-500">
+          {programs.length} {programs.length === 1 ? "course" : "courses"}
         </span>
+      </div>
+
+      {/* Full-Width Courses Table */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <TableToolbar
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search title, subject, grade..."
+            />
+          }
+          showReset={hasActiveFilters}
+          onReset={() => {
+            setSearchQuery("");
+            setSubjectFilter("all");
+          }}
+        >
+          <FilterSelect
+            label="Subject"
+            value={subjectFilter}
+            onChange={setSubjectFilter}
+            options={[
+              { value: "all", label: "All Subjects" },
+              ...subjectOptions.map((sub) => ({ value: sub, label: sub })),
+            ]}
+          />
+        </TableToolbar>
+
+        <div className="overflow-x-auto">
+          <Table className="w-full text-left">
+            <TableHeader>
+              <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Course</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subject</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Grades</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Format</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Modules</TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 text-xs">
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-48" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-24 rounded-md" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-12" /></TableCell>
+                    <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-24 ml-auto rounded-lg" /></TableCell>
+                  </TableRow>
+                ))
+              ) : filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-12 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
+                      <BookOpen className="w-8 h-8 text-slate-300" />
+                      <p className="text-sm font-bold text-slate-700">No courses found</p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pagination.pageItems.map((prog) => {
+                  const subj = prog.subject || prog.curriculum || "General";
+                  const grades = prog.gradeLevel || prog.level || "All Levels";
+                  const modulesCount = prog.syllabus?.length || 0;
+
+                  return (
+                    <TableRow key={prog._id} className="hover:bg-slate-50/60 transition-colors">
+                      <TableCell className="py-3.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center shrink-0">
+                            <BookOpen className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 text-sm truncate">
+                              {prog.title}
+                            </div>
+                            <div className="text-[11px] text-slate-500 line-clamp-1 max-w-sm">
+                              {prog.description || "Course pathway"}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4">
+                        <Badge
+                          variant="outline"
+                          className="font-semibold text-emerald-800 bg-emerald-50 border-emerald-200/70 text-[11px]"
+                        >
+                          {subj}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
+                        {grades}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-slate-600">
+                        {prog.format || "One-to-one"}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
+                        {modulesCount}
+                      </TableCell>
+
+                      <TableCell className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/programs/${prog.slug || prog._id}`}
+                            target="_blank"
+                            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
+                            title="Open Public Page"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </Link>
+                          <Link
+                            href={`/instructor/courses/${prog._id}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl transition-colors"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                            <span>Syllabus</span>
+                          </Link>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <TablePagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
       </div>
     </div>
   );

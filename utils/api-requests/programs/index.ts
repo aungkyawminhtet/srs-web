@@ -3,26 +3,50 @@ import type { ProgramItem } from "@/lib/api/types";
 
 export interface ProgramPayload {
   title: string;
+  slug?: string;
+  subject?: string;
   curriculum?: string;
+  category?: string;
   gradeLevel?: string;
+  level?: string;
+  format?: string;
   description?: string;
+  headline?: string;
+  overview?: string;
   tuitionFee?: number;
+  price?: number;
   currency?: string;
+  priceText?: string;
+  duration?: string;
+  scheduleOptions?: string;
   thumbnail?: string;
+  iconName?: string;
+  tutorName?: string;
+  tutorRole?: string;
+  tutorAvatar?: string;
+  tutorId?: string;
+  lessonsCount?: number;
   subjectsCount?: number;
+  features?: string[];
   status?: "active" | "draft" | "archived";
+  isActive?: boolean;
   syllabus?: {
-    moduleNumber: number;
+    moduleNumber?: number;
     title: string;
+    desc?: string;
     description?: string;
     hours?: number;
   }[];
 }
 
 export interface ProgramsFilterParams {
+  subject?: string;
   curriculum?: string;
   gradeLevel?: string;
+  level?: string;
   status?: string;
+  search?: string;
+  all?: string;
 }
 
 /**
@@ -39,7 +63,7 @@ export async function getProgramList(
 }
 
 /**
- * Get program by ID
+ * Get program by ID or Slug
  */
 export async function getProgramDetail(id: string, token?: string | null): Promise<ProgramItem> {
   const response = await apiRequest(token).get<{ con: boolean; data: ProgramItem }>(`/programs/${id}`);

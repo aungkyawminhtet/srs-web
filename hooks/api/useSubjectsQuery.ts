@@ -6,10 +6,12 @@ import {
   updateSubject,
   deleteSubject,
   SubjectPayload,
+  SubjectsFilterParams,
 } from "@/utils/api-requests/subjects";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
-export function useSubjectsQuery(filters?: { programId?: string }) {
+export function useSubjectsQuery(filters?: SubjectsFilterParams) {
   return useQuery({
     queryKey: queryKeys.subjects.list(filters),
     queryFn: () => getSubjectList(filters),
@@ -30,6 +32,7 @@ export function useCreateSubjectMutation() {
     mutationFn: (payload: SubjectPayload) => createSubject(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      broadcastDbSync("subjects");
     },
   });
 }
@@ -42,6 +45,7 @@ export function useUpdateSubjectMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.detail(variables.id) });
+      broadcastDbSync("subjects");
     },
   });
 }
@@ -52,6 +56,7 @@ export function useDeleteSubjectMutation() {
     mutationFn: (id: string) => deleteSubject(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      broadcastDbSync("subjects");
     },
   });
 }

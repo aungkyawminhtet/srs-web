@@ -51,4 +51,8 @@ export const queryKeys = {
     list: (filters?: Record<string, any>) => ["students", "list", filters] as const,
     detail: (id: string) => ["students", "detail", id] as const,
   },
+  staff: {
+    all: ["staff"] as const,
+    list: () => ["staff", "list"] as const,
+  },
 };

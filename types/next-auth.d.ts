@@ -1,10 +1,13 @@
 import { DefaultSession } from "next-auth";
+import type { UserRole } from "@/lib/api/types";
+
+type AuthRole = UserRole | "owner";
 
 declare module "next-auth" {
   interface Session {
     user: {
       id: string;
-      role: "admin" | "instructor" | "student" | "owner";
+      role: AuthRole;
       accessToken?: string;
     } & DefaultSession["user"];
     accessToken?: string;
@@ -12,7 +15,7 @@ declare module "next-auth" {
 
   interface User {
     id: string;
-    role?: "admin" | "instructor" | "student" | "owner";
+    role?: AuthRole;
     accessToken?: string;
   }
 }
@@ -20,7 +23,7 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
-    role?: "admin" | "instructor" | "student" | "owner";
+    role?: AuthRole;
     accessToken?: string;
   }
 }

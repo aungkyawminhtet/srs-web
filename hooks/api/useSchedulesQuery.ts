@@ -8,6 +8,7 @@ import {
   deleteSchedule,
   SchedulePayload,
 } from "@/utils/api-requests/schedules";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useWeeklyScheduleQuery(studentId?: string) {
@@ -38,6 +39,7 @@ export function useCreateScheduleMutation() {
     mutationFn: (payload: SchedulePayload) => createSchedule(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all });
+      broadcastDbSync("schedules");
     },
   });
 }
@@ -50,6 +52,7 @@ export function useUpdateScheduleMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.schedules.detail(variables.id) });
+      broadcastDbSync("schedules");
     },
   });
 }
@@ -60,6 +63,7 @@ export function useDeleteScheduleMutation() {
     mutationFn: (id: string) => deleteSchedule(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all });
+      broadcastDbSync("schedules");
     },
   });
 }

@@ -18,10 +18,12 @@ export function resolveCanonicalRoomId(threadId: string): string {
   return `room-${threadId}`;
 }
 
+const EMPTY_MESSAGES: ChatMessage[] = [];
+
 export function useRealtimeChat({
   threadId,
   currentUser,
-  initialMessages = [],
+  initialMessages = EMPTY_MESSAGES,
   onMessageReceived,
 }: {
   threadId: string;
@@ -34,10 +36,20 @@ export function useRealtimeChat({
   const [typingUser, setTypingUser] = useState<string | null>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const activeRoomRef = useRef<string>("");
+  const prevThreadIdRef = useRef<string>(threadId);
+  const onMessageReceivedRef = useRef(onMessageReceived);
+  onMessageReceivedRef.current = onMessageReceived;
 
-  // Sync initial messages when thread changes
+  // Sync initial messages only when switching threads (or when initialMessages first populates an empty list)
   useEffect(() => {
-    setMessages(initialMessages);
+    if (prevThreadIdRef.current !== threadId) {
+      prevThreadIdRef.current = threadId;
+      setMessages(initialMessages);
+      return;
+    }
+    if (initialMessages.length > 0) {
+      setMessages((prev) => (prev.length === 0 ? initialMessages : prev));
+    }
   }, [threadId, initialMessages]);
 
   // Connect socket and handle room joining
@@ -97,8 +109,8 @@ export function useRealtimeChat({
       // Clear typing indicator for sender
       setTypingUser(null);
 
-      if (onMessageReceived) {
-        onMessageReceived(incomingMsg, threadId);
+      if (onMessageReceivedRef.current) {
+        onMessageReceivedRef.current(incomingMsg, threadId);
       }
     };
 
@@ -129,7 +141,7 @@ export function useRealtimeChat({
       socket.off("user_typing", handleUserTyping);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     };
-  }, [threadId, currentUser.name, currentUser.role, currentUser.email, onMessageReceived]);
+  }, [threadId, currentUser.name, currentUser.role, currentUser.email]);
 
   // Send message
   const sendMessage = useCallback(

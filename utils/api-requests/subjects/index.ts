@@ -2,20 +2,32 @@ import { apiRequest } from "@/utils/axios";
 import type { SubjectItem } from "@/lib/api/types";
 
 export interface SubjectPayload {
-  title: string;
-  code?: string;
-  description?: string;
+  name: string;
+  title?: string;
+  code: string;
+  description: string;
+  category?: string;
   programId?: string;
   gradeLevel?: string;
   color?: string;
+  icon?: string;
+  iconName?: string;
+  programsCount?: number;
   status?: "active" | "archived";
 }
 
+export interface SubjectsFilterParams {
+  category?: string;
+  status?: string;
+  programId?: string;
+  search?: string;
+}
+
 /**
- * Get all subjects
+ * Get all subjects with optional filters
  */
 export async function getSubjectList(
-  params?: { programId?: string },
+  params?: SubjectsFilterParams,
   token?: string | null
 ): Promise<SubjectItem[]> {
   const response = await apiRequest(token).get<{ con: boolean; data: SubjectItem[] }>("/subjects", {
@@ -25,7 +37,7 @@ export async function getSubjectList(
 }
 
 /**
- * Get single subject by ID
+ * Get single subject by ID or Code
  */
 export async function getSubjectDetail(id: string, token?: string | null): Promise<SubjectItem> {
   const response = await apiRequest(token).get<{ con: boolean; data: SubjectItem }>(`/subjects/${id}`);

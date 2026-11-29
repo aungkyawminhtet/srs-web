@@ -40,44 +40,18 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb & Header */}
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-          Administration / Thursday, November 5, 2026
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
-              Organization settings
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Defaults that keep learning safe, consistent and easy to coordinate.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-            >
-              <span>Discard edits</span>
-            </button>
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
-            >
-              <span>Review changes +</span>
-            </button>
-          </div>
-        </div>
+      {/* Clean Single-Line Header */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
+          Settings
+        </h1>
+        <button
+          type="button"
+          className="px-4 py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all cursor-pointer"
+        >
+          <span>Save Changes</span>
+        </button>
       </div>
-
-      {/* Top Warning Banner */}
-      <Alert className="p-3 bg-amber-50/80 border border-amber-200/70 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-        <AlertDescription className="text-xs text-amber-900 leading-snug">
-          Reference brand: Fun and Learn · K-12 live tutoring. The policies and configuration below are sample defaults, not verified live settings.
-        </AlertDescription>
-      </Alert>
 
       {/* Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200/80 pb-2">

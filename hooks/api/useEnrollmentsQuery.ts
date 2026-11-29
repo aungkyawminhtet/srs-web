@@ -9,6 +9,7 @@ import {
   CreateEnrollmentPayload,
   EnrollmentsFilterParams,
 } from "@/utils/api-requests/enrollments";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useMyEnrollmentsQuery() {
@@ -40,6 +41,8 @@ export function useCreateEnrollmentMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.my });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
+      broadcastDbSync("enrollments");
     },
   });
 }
@@ -60,6 +63,7 @@ export function useUpdateEnrollmentStatusMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.my });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.detail(variables.id) });
+      broadcastDbSync("enrollments");
     },
   });
 }
@@ -71,6 +75,7 @@ export function useDeleteEnrollmentMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.my });
+      broadcastDbSync("enrollments");
     },
   });
 }

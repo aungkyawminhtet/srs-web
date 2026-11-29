@@ -5,21 +5,28 @@ export interface TutorPayload {
   name: string;
   email?: string;
   title?: string;
+  role?: string;
+  subject?: string;
   bio?: string;
   avatar?: string;
   specialization?: string[];
   education?: string;
+  languages?: string[];
+  gradeRange?: string;
   experienceYears?: number;
   rating?: number;
   hourlyRate?: number;
+  availability?: string[];
   phone?: string;
   status?: "active" | "inactive";
+  isActive?: boolean;
 }
 
 export interface TutorsFilterParams {
   specialization?: string;
   status?: string;
   search?: string;
+  all?: string;
 }
 
 /**

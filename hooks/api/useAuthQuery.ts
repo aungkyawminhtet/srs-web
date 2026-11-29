@@ -5,9 +5,12 @@ import {
   logout,
   refreshToken,
   getCurrentUser,
+  updateCurrentUser,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
 } from "@/utils/api-requests/auth";
+import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
 
 export function useProfileQuery(enabled: boolean = true) {
@@ -16,6 +19,18 @@ export function useProfileQuery(enabled: boolean = true) {
     queryFn: () => getCurrentUser(),
     enabled,
     retry: false,
+  });
+}
+
+export function useUpdateProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateProfilePayload) => updateCurrentUser(payload),
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.auth.profile, user);
+      queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
+      broadcastDbSync("students");
+    },
   });
 }
 
@@ -37,6 +52,8 @@ export function useRegisterMutation() {
     mutationFn: (payload: RegisterPayload) => register(payload),
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.auth.profile, user);
+      queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
+      broadcastDbSync("students");
     },
   });
 }

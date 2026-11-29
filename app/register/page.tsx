@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useRegisterMutation } from "@/hooks/api";
 import { setStoredAuth } from "@/lib/api/client";
+import { FormSelect } from "@/components/shared/CustomSelect";
 
 function RegisterContent() {
   const router = useRouter();
@@ -43,7 +44,7 @@ function RegisterContent() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(
-    errorParam ? "Registration could not be completed. Please try again." : ""
+    errorParam ? "Registration could not be completed. Please try again." : "",
   );
   const [successMessage, setSuccessMessage] = useState("");
 
@@ -94,45 +95,45 @@ function RegisterContent() {
     }
 
     if (!agreeTerms) {
-      setErrorMessage("Please accept the Terms of Service to create an account.");
+      setErrorMessage(
+        "Please accept the Terms of Service to create an account.",
+      );
       return;
     }
 
     setLoading(true);
 
     try {
-      // 1. Submit to backend API via TanStack Query mutation
-      try {
-        await registerMutation.mutateAsync({
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          grade,
-          password,
-          role: "student",
-        });
-      } catch (apiErr: any) {
-        // Local fallback: set stored auth with 1-day limit
-        setStoredAuth({
-          _id: "USR-" + Date.now().toString(36).toUpperCase(),
-          name: name.trim(),
-          email: email.trim(),
-          phone: phone.trim(),
-          grade,
-          role: "student",
-          token: "mock-token-student-" + Date.now(),
-          redirectUrl: "/dashboard",
-        });
-      }
+      const normalizedEmail = email.trim().toLowerCase();
 
-      setSuccessMessage("Account created successfully! Redirecting to your learning dashboard...");
+      // 1. Persist new user directly in MongoDB via srs-server
+      const createdUser = await registerMutation.mutateAsync({
+        name: name.trim(),
+        email: normalizedEmail,
+        phone: phone.trim(),
+        grade,
+        password,
+        role: "student",
+      });
 
-      // 2. Smooth transition to dashboard
+      // 2. Sync NextAuth JWT session alongside stored backend session
+      await signIn("credentials", {
+        email: normalizedEmail,
+        password,
+        redirect: false,
+      });
+
+      setSuccessMessage("Account created and saved successfully!");
+
+      // 3. Redirect to target portal
+      const targetUrl = callbackUrl || createdUser.redirectUrl || "/dashboard";
       setTimeout(() => {
-        window.location.href = callbackUrl || "/dashboard";
-      }, 500);
+        window.location.href = targetUrl;
+      }, 400);
     } catch (err: any) {
-      setErrorMessage(err.message || "Unable to register account. Please try again.");
+      setErrorMessage(
+        err?.message || "Unable to register account. Please try again.",
+      );
       setLoading(false);
     }
   };
@@ -153,7 +154,8 @@ function RegisterContent() {
           Create student account
         </h2>
         <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
-          Start your personalized learning journey with expert 1:1 mentorship and verified tutors.
+          Start your personalized learning journey with expert 1:1 mentorship
+          and verified tutors.
         </p>
       </div>
 
@@ -199,7 +201,9 @@ function RegisterContent() {
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"
               />
             </svg>
-            <span>{googleLoading ? "Connecting Google..." : "Sign up with Google"}</span>
+            <span>
+              {googleLoading ? "Connecting Google..." : "Sign up with Google"}
+            </span>
           </button>
 
           {/* Divider */}
@@ -226,7 +230,7 @@ function RegisterContent() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Alex Morgan"
+                  placeholder="Name"
                   className="w-full pl-10 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                 />
               </div>
@@ -244,7 +248,7 @@ function RegisterContent() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex.morgan@example.com"
+                  placeholder="Email"
                   className="w-full pl-10 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                 />
               </div>
@@ -263,7 +267,7 @@ function RegisterContent() {
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="Phone"
                     className="w-full pl-10 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -273,20 +277,17 @@ function RegisterContent() {
                 <label className="text-xs font-bold text-slate-700 block mb-1">
                   Grade / Level
                 </label>
-                <div className="relative">
-                  <BookOpen className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                    className="w-full pl-10 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] appearance-none cursor-pointer"
-                  >
-                    <option value="Grade 3 - 5 (Elementary)">Grade 3 - 5 (Elementary)</option>
-                    <option value="Grade 6 - 8 (Middle School)">Grade 6 - 8 (Middle School)</option>
-                    <option value="Grade 9 - 10 (High School)">Grade 9 - 10 (High School)</option>
-                    <option value="Grade 11 - 12 (Advanced)">Grade 11 - 12 (Advanced)</option>
-                    <option value="College Pathway">College Pathway</option>
-                  </select>
-                </div>
+                <FormSelect
+                  value={grade}
+                  onChange={setGrade}
+                  options={[
+                    { value: "Grade 3 - 5 (Elementary)", label: "Grade 3 - 5" },
+                    { value: "Grade 6 - 8 (Middle School)", label: "Grade 6 - 8" },
+                    { value: "Grade 9 - 10 (High School)", label: "Grade 9 - 10" },
+                    { value: "Grade 11 - 12 (Advanced)", label: "Grade 11 - 12" },
+                    { value: "College Pathway", label: "College Pathway" },
+                  ]}
+                />
               </div>
             </div>
 
@@ -303,7 +304,7 @@ function RegisterContent() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 6 characters"
+                    placeholder="Password"
                     className="w-full pl-10 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                   <button
@@ -311,7 +312,11 @@ function RegisterContent() {
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
-                    {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -335,7 +340,11 @@ function RegisterContent() {
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
-                    {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -352,11 +361,17 @@ function RegisterContent() {
                 />
                 <span className="text-[11px] text-slate-500 leading-relaxed">
                   I agree to Tutoreem&apos;s{" "}
-                  <Link href="/terms" className="text-[#0A5C4C] hover:underline font-semibold">
+                  <Link
+                    href="/terms"
+                    className="text-[#0A5C4C] hover:underline font-semibold"
+                  >
                     Terms of Service
                   </Link>{" "}
                   and{" "}
-                  <Link href="/privacy" className="text-[#0A5C4C] hover:underline font-semibold">
+                  <Link
+                    href="/privacy"
+                    className="text-[#0A5C4C] hover:underline font-semibold"
+                  >
                     Privacy Policy
                   </Link>
                   .
@@ -370,7 +385,9 @@ function RegisterContent() {
               disabled={loading || googleLoading}
               className="w-full mt-3 py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
-              <span>{loading ? "Creating Account..." : "Create Student Account"}</span>
+              <span>
+                {loading ? "Creating Account..." : "Create Student Account"}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
@@ -391,7 +408,10 @@ function RegisterContent() {
         {/* Bottom sign in link */}
         <p className="text-center text-xs text-slate-500 mt-5">
           Already have an account?{" "}
-          <Link href="/login" className="font-bold text-[#0A5C4C] hover:underline">
+          <Link
+            href="/login"
+            className="font-bold text-[#0A5C4C] hover:underline"
+          >
             Sign in here
           </Link>
         </p>

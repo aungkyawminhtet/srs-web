@@ -26,43 +26,26 @@ import {
   Calendar,
   AlertTriangle,
 } from "lucide-react";
-import { studentsApi, StudentRecord } from "@/lib/api";
-import { useStudentsQuery } from "@/hooks/api";
+import type { StudentRecord } from "@/lib/api";
+import {
+  useStudentsQuery,
+  useCreateStudentMutation,
+  useUpdateStudentMutation,
+  useDeleteStudentMutation,
+  useProfileQuery,
+} from "@/hooks/api";
+import { getAuthToken, getStoredAuth } from "@/lib/api/client";
 import { ImageUploadField } from "@/components/shared/ImageUploadField";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-
-const DEFAULT_STUDENTS: StudentRecord[] = [
-  {
-    _id: "s1",
-    studentId: "STU-2026-0001",
-    name: "Emma Thant",
-    email: "emma.thant@student.edu",
-    phone: "+95 9 987654321",
-    grade: "Grade 8",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-    role: "student",
-    createdAt: "2026-11-01",
-    enrolledCourses: [
-      { _id: "c1", title: "Algebra I, minus the overwhelm", subject: "Mathematics" },
-      { _id: "c2", title: "1501208 Database Systems", subject: "Computer Science" },
-    ],
-  },
-  {
-    _id: "s2",
-    studentId: "STU-2026-0002",
-    name: "Noah Thant",
-    email: "noah.thant@student.edu",
-    phone: "+95 9 987654322",
-    grade: "Grade 5",
-    avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
-    role: "student",
-    createdAt: "2026-11-02",
-    enrolledCourses: [
-      { _id: "c3", title: "Science, explored", subject: "Biology" },
-    ],
-  },
-];
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/shared/TablePagination";
+import {
+  TableToolbar,
+  SearchInput,
+  FilterSelect,
+} from "@/components/shared/TableToolbar";
+import { FormSelect } from "@/components/shared/CustomSelect";
 
 const AVAILABLE_GRADES = [
   "Grade 3",
@@ -75,15 +58,30 @@ const AVAILABLE_GRADES = [
   "Grade 10",
   "Grade 11",
   "Grade 12",
+  "Grade 3 - 5 (Elementary)",
+  "Grade 6 - 8 (Middle School)",
+  "Grade 9 - 10 (High School)",
+  "Grade 11 - 12 (Advanced)",
   "College Pathway",
 ];
 
 export default function AdminStudentsPage() {
+  const stored = typeof window !== "undefined" ? getStoredAuth() : null;
+  const { data: profile } = useProfileQuery(
+    typeof window !== "undefined" ? Boolean(getAuthToken()) : false
+  );
+  const activeRole = profile?.role || stored?.role || "admin";
+  const canManageStudents = activeRole === "admin" || activeRole === "coordinator";
+
   const { data: serverStudents, isLoading } = useStudentsQuery();
-  const [students, setStudents] = useState<StudentRecord[]>(DEFAULT_STUDENTS);
+  const createStudentMutation = useCreateStudentMutation();
+  const updateStudentMutation = useUpdateStudentMutation();
+  const deleteStudentMutation = useDeleteStudentMutation();
+  const students = (serverStudents as unknown as StudentRecord[]) ?? [];
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
   // Create Student Modal
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -108,60 +106,33 @@ export default function AdminStudentsPage() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingStudent, setDeletingStudent] = useState<StudentRecord | null>(null);
 
-  useEffect(() => {
-    if (serverStudents && Array.isArray(serverStudents) && serverStudents.length > 0) {
-      setStudents(serverStudents as any);
-    }
-  }, [serverStudents]);
-
   const showNotice = (msg: string) => {
+    setErrorNotice(null);
     setNotice(msg);
     setTimeout(() => setNotice(null), 3500);
+  };
+
+  const showError = (msg: string) => {
+    setErrorNotice(msg);
+    setTimeout(() => setErrorNotice(null), 4500);
   };
 
   // --- CRUD: CREATE ---
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createForm.name || !createForm.email) return;
+    if (!createForm.name.trim() || !createForm.email.trim()) return;
 
     try {
-      const res = await studentsApi.create({
-        name: createForm.name,
-        email: createForm.email,
-        phone: createForm.phone,
+      const created = await createStudentMutation.mutateAsync({
+        name: createForm.name.trim(),
+        email: createForm.email.trim().toLowerCase(),
+        phone: createForm.phone.trim(),
         grade: createForm.grade,
         password: createForm.password,
         avatar: createForm.avatar,
       });
 
-      if (res && res.data) {
-        setStudents((prev) => [res.data as StudentRecord, ...prev]);
-        showNotice(`Student ${res.data.name} created successfully (${res.data.studentId})`);
-      } else {
-        throw new Error("Local fallback");
-      }
-    } catch (err: any) {
-      // Local fallback
-      const nextIndex = students.length + 1;
-      const year = new Date().getFullYear();
-      const generatedId = `STU-${year}-${String(nextIndex).padStart(4, "0")}`;
-
-      const created: StudentRecord = {
-        _id: `s-${Date.now()}`,
-        studentId: generatedId,
-        name: createForm.name,
-        email: createForm.email,
-        phone: createForm.phone,
-        grade: createForm.grade,
-        avatar: createForm.avatar,
-        role: "student",
-        createdAt: new Date().toISOString(),
-        enrolledCourses: [],
-      };
-
-      setStudents((prev) => [created, ...prev]);
-      showNotice(`Student ${created.name} created locally with ID: ${generatedId}`);
-    } finally {
+      showNotice(`Student ${created.name} created in database (${created.studentId})`);
       setIsCreateOpen(false);
       setCreateForm({
         name: "",
@@ -171,6 +142,8 @@ export default function AdminStudentsPage() {
         password: "student2026!",
         avatar: "",
       });
+    } catch (err: any) {
+      showError(err?.message || "Failed to create student in database.");
     }
   };
 
@@ -180,23 +153,22 @@ export default function AdminStudentsPage() {
     if (!editingStudent) return;
 
     try {
-      await studentsApi.update(editingStudent._id, {
-        name: editingStudent.name,
-        email: editingStudent.email,
-        phone: editingStudent.phone,
-        grade: editingStudent.grade,
-        avatar: editingStudent.avatar,
+      await updateStudentMutation.mutateAsync({
+        id: editingStudent._id,
+        payload: {
+          name: editingStudent.name.trim(),
+          email: editingStudent.email.trim().toLowerCase(),
+          phone: editingStudent.phone || "",
+          grade: editingStudent.grade,
+          avatar: editingStudent.avatar,
+        },
       });
       showNotice(`Updated details for ${editingStudent.name}`);
-    } catch {
-      showNotice(`Updated profile for ${editingStudent.name} locally`);
+      setIsEditOpen(false);
+      setEditingStudent(null);
+    } catch (err: any) {
+      showError(err?.message || "Failed to update student.");
     }
-
-    setStudents((prev) =>
-      prev.map((s) => (s._id === editingStudent._id ? editingStudent : s))
-    );
-    setIsEditOpen(false);
-    setEditingStudent(null);
   };
 
   // --- CRUD: DELETE ---
@@ -204,15 +176,13 @@ export default function AdminStudentsPage() {
     if (!deletingStudent) return;
 
     try {
-      await studentsApi.delete(deletingStudent._id);
-      showNotice(`Student ${deletingStudent.name} removed from registry.`);
-    } catch {
-      showNotice(`Student ${deletingStudent.name} removed locally.`);
+      await deleteStudentMutation.mutateAsync(deletingStudent._id);
+      showNotice(`Student ${deletingStudent.name} removed from database.`);
+      setIsDeleteOpen(false);
+      setDeletingStudent(null);
+    } catch (err: any) {
+      showError(err?.message || "Failed to delete student.");
     }
-
-    setStudents((prev) => prev.filter((s) => s._id !== deletingStudent._id));
-    setIsDeleteOpen(false);
-    setDeletingStudent(null);
   };
 
   // --- CSV EXPORT ---
@@ -267,6 +237,9 @@ export default function AdminStudentsPage() {
     );
   });
 
+  const pagination = usePagination(filtered, 50);
+  const hasActiveFilters = Boolean(searchQuery.trim()) || selectedGrade !== "all";
+
   return (
     <div className="space-y-6 sm:space-y-8 pb-12 font-sans">
       {/* Toast Notice */}
@@ -277,43 +250,44 @@ export default function AdminStudentsPage() {
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold tracking-wider uppercase text-slate-400 font-mono block mb-1.5">
-            Admin Workspace · Student Registry Management
-          </span>
-          <h1 className="text-3xl sm:text-4xl lg:text-[40px] font-black text-[#0B1E2B] tracking-tight font-display">
-            Registered Students &amp; Student IDs
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-1.5 leading-relaxed">
-            Manage student registrations, profile photos, credentials, and course enrollments with full CRUD.
-          </p>
+      {errorNotice && (
+        <div className="fixed bottom-6 right-6 z-50 bg-rose-950 text-rose-200 border border-rose-500/40 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-semibold animate-in slide-in-from-bottom-2">
+          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{errorNotice}</span>
         </div>
+      )}
 
-        <div className="flex flex-wrap items-center gap-3">
+      {/* Clean Single-Line Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+          Students &amp; families
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-2xs hover:shadow transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl shadow-2xs transition-all cursor-pointer"
           >
-            <Download className="w-4 h-4 text-[#0A5C4C]" />
-            <span>Export Registry (CSV)</span>
+            <Download className="w-3.5 h-3.5 text-[#0A5C4C]" />
+            <span>Export CSV</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483b] text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-xs transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Register New Student</span>
-          </button>
+          {canManageStudents && (
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483b] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Student</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 4 Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 3 Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
             Total Students
@@ -321,22 +295,15 @@ export default function AdminStudentsPage() {
           <div className="text-2xl font-black text-[#0B1E2B] font-display">
             {students.length}
           </div>
-          <span className="text-[11px] text-emerald-700 font-semibold mt-1 inline-flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            100% ID Assigned
-          </span>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
             Active Enrollments
           </span>
-          <div className="text-2xl font-black text-[#0B1E2B] font-display">
+          <div className="text-2xl font-black text-[#0A5C4C] font-display">
             {students.reduce((acc, s) => acc + (s.enrolledCourses?.length || 0), 0)}
           </div>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            Across STEM &amp; AP tracks
-          </span>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
@@ -346,56 +313,36 @@ export default function AdminStudentsPage() {
           <div className="text-2xl font-black text-[#0B1E2B] font-display">
             {new Set(students.map((s) => s.grade)).size}
           </div>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            Grade 3 through Grade 12
-          </span>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Local Storage Folder
-          </span>
-          <div className="text-sm font-bold text-emerald-800 font-mono mt-1">
-            /uploads/students
-          </div>
-          <span className="text-[11px] text-slate-500 font-medium mt-1 block">
-            Third-party cloud ready
-          </span>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by student name, ID, email, or phone..."
-            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 overflow-x-auto">
-          <span className="text-xs text-slate-500 font-semibold shrink-0">Grade:</span>
-          <select
-            value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-          >
-            <option value="all">All Grades</option>
-            {AVAILABLE_GRADES.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
       {/* Students Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <TableToolbar
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search name, ID, email, phone..."
+            />
+          }
+          showReset={hasActiveFilters}
+          onReset={() => {
+            setSearchQuery("");
+            setSelectedGrade("all");
+          }}
+        >
+          <FilterSelect
+            label="Grade"
+            value={selectedGrade}
+            onChange={setSelectedGrade}
+            options={[
+              { value: "all", label: "All Grades" },
+              ...AVAILABLE_GRADES.map((g) => ({ value: g, label: g })),
+            ]}
+          />
+        </TableToolbar>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -435,7 +382,7 @@ export default function AdminStudentsPage() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((student) => {
+                pagination.pageItems.map((student) => {
                 const initials = student.name
                   .split(" ")
                   .map((n) => n[0])
@@ -528,28 +475,32 @@ export default function AdminStudentsPage() {
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingStudent(student);
-                            setIsEditOpen(true);
-                          }}
-                          className="p-1.5 hover:bg-emerald-50 rounded-lg text-emerald-700 transition-colors cursor-pointer"
-                          title="Edit Student"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeletingStudent(student);
-                            setIsDeleteOpen(true);
-                          }}
-                          className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 transition-colors cursor-pointer"
-                          title="Delete Student"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canManageStudents && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingStudent(student);
+                                setIsEditOpen(true);
+                              }}
+                              className="p-1.5 hover:bg-emerald-50 rounded-lg text-emerald-700 transition-colors cursor-pointer"
+                              title="Edit Student"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeletingStudent(student);
+                                setIsDeleteOpen(true);
+                              }}
+                              className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 transition-colors cursor-pointer"
+                              title="Delete Student"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -558,6 +509,15 @@ export default function AdminStudentsPage() {
             </tbody>
           </table>
         </div>
+
+        <TablePagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
       </div>
 
       {/* --- CREATE STUDENT MODAL --- */}
@@ -630,17 +590,11 @@ export default function AdminStudentsPage() {
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Grade Level
                   </label>
-                  <select
+                  <FormSelect
                     value={createForm.grade}
-                    onChange={(e) => setCreateForm({ ...createForm, grade: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-                  >
-                    {AVAILABLE_GRADES.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, grade: val })}
+                    options={AVAILABLE_GRADES.map((g) => ({ value: g, label: g }))}
+                  />
                 </div>
 
                 <div>
@@ -760,17 +714,11 @@ export default function AdminStudentsPage() {
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Grade Level
                   </label>
-                  <select
+                  <FormSelect
                     value={editingStudent.grade || "Grade 8"}
-                    onChange={(e) => setEditingStudent({ ...editingStudent, grade: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C] cursor-pointer"
-                  >
-                    {AVAILABLE_GRADES.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setEditingStudent({ ...editingStudent, grade: val })}
+                    options={AVAILABLE_GRADES.map((g) => ({ value: g, label: g }))}
+                  />
                 </div>
 
                 <div>

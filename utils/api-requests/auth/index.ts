@@ -1,5 +1,5 @@
 import { apiRequest } from "@/utils/axios";
-import { setStoredAuth } from "@/lib/api/client";
+import { getStoredAuth, setStoredAuth } from "@/lib/api/client";
 import type { UserSession } from "@/lib/api/types";
 
 export interface LoginPayload {
@@ -14,6 +14,16 @@ export interface RegisterPayload {
   role?: "student" | "admin";
   grade?: string;
   phone?: string;
+  avatar?: string;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  email?: string;
+  phone?: string;
+  grade?: string;
+  avatar?: string;
+  password?: string;
 }
 
 export interface AuthApiResponse {
@@ -43,11 +53,46 @@ export async function register(data: RegisterPayload): Promise<UserSession> {
 }
 
 /**
- * Get current authenticated user profile
+ * Get current authenticated user profile and sync stored session fields
  */
 export async function getCurrentUser(token?: string): Promise<UserSession> {
   const response = await apiRequest(token).get<AuthApiResponse>("/auth/profile");
-  return response.data.data;
+  const profile = response.data.data;
+  const current = getStoredAuth();
+  if (profile && current) {
+    const needsSync =
+      current.studentId !== profile.studentId ||
+      current.name !== profile.name ||
+      current.avatar !== profile.avatar ||
+      current.phone !== profile.phone ||
+      current.grade !== profile.grade;
+    if (needsSync) {
+      setStoredAuth({
+        ...current,
+        ...profile,
+        token: current.token,
+      });
+    }
+  }
+  return profile;
+}
+
+/**
+ * Update current authenticated user profile
+ */
+export async function updateCurrentUser(
+  data: UpdateProfilePayload,
+  token?: string
+): Promise<UserSession> {
+  const response = await apiRequest(token).put<AuthApiResponse>("/auth/profile", data);
+  const updated = response.data.data;
+  const current = getStoredAuth();
+  setStoredAuth({
+    ...(current || {}),
+    ...updated,
+    token: current?.token || updated.token,
+  });
+  return updated;
 }
 
 /**

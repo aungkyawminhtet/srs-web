@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { canAccessAdminPath, isAdminWorkspaceRole } from "@/lib/permissions";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -58,19 +59,18 @@ export async function middleware(req: NextRequest) {
       const targetIsInstructor = callbackUrl.startsWith("/instructor");
       const isPermitted =
         (!targetIsAdmin && !targetIsInstructor) ||
-        (targetIsAdmin && (userRole === "admin" || userRole === "owner")) ||
+        (targetIsAdmin && isAdminWorkspaceRole(userRole) && canAccessAdminPath(userRole, callbackUrl)) ||
         (targetIsInstructor &&
           (userRole === "instructor" ||
             userRole === "tutor" ||
-            userRole === "admin" ||
-            userRole === "owner"));
+            isAdminWorkspaceRole(userRole)));
 
       if (isPermitted) {
         return NextResponse.redirect(new URL(callbackUrl, req.url));
       }
       // If not permitted for callbackUrl, allow viewing login page so user can authenticate with required role
     } else {
-      if (userRole === "admin" || userRole === "owner") {
+      if (isAdminWorkspaceRole(userRole)) {
         return NextResponse.redirect(new URL("/admin", req.url));
       }
       if (userRole === "instructor" || userRole === "tutor") {
@@ -92,16 +92,15 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // 2. Role Authorization for /admin
+  // 2. Role Authorization for /admin (Administrator + Sub-Admin Staff Roles)
   if (isAdminRoute) {
-    if (userRole !== "admin" && userRole !== "owner") {
-      // User is authenticated but lacks admin privileges (e.g. signed in as student or teacher)
-      // Redirect to /login with clear message and callbackUrl instead of silently bouncing to /dashboard
+    if (!isAdminWorkspaceRole(userRole)) {
       const loginUrl = new URL("/login", req.url);
       loginUrl.searchParams.set("error", "admin_required");
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
+    // Enforce per-role module access inside /admin/* (client AdminRoleGuard also displays an explanation if accessed via SPA link)
   }
 
   // 3. Role Authorization for /instructor
@@ -109,8 +108,7 @@ export async function middleware(req: NextRequest) {
     if (
       userRole !== "instructor" &&
       userRole !== "tutor" &&
-      userRole !== "admin" &&
-      userRole !== "owner"
+      !isAdminWorkspaceRole(userRole)
     ) {
       // User is authenticated as student but lacks instructor privileges
       const loginUrl = new URL("/login", req.url);

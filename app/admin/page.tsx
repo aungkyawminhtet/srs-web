@@ -1,22 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import {
-  Calendar,
+  Users,
+  GraduationCap,
+  BookOpen,
+  BookMarked,
+  ShieldCheck,
   Plus,
-  Search,
-  Filter,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-  ExternalLink,
-  ChevronLeft,
-  ChevronRight,
-  User,
-  MessageSquare,
-  Sparkles,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   Table,
@@ -26,534 +20,368 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePagination } from "@/hooks/usePagination";
+import { TablePagination } from "@/components/shared/TablePagination";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-} from "@/components/ui/pagination";
+  TableToolbar,
+  SearchInput,
+  FilterSelect,
+} from "@/components/shared/TableToolbar";
+import {
+  useStudentsQuery,
+  useTutorsQuery,
+  useProgramsQuery,
+  useSubjectsQuery,
+  useAllEnrollmentsQuery,
+  useProfileQuery,
+  useStaffQuery,
+} from "@/hooks/api";
+import { getAuthToken, getStoredAuth } from "@/lib/api/client";
+import {
+  ADMIN_WORKSPACE_ROLES,
+  STAFF_ROLE_DEFINITIONS,
+  canAccessAdminPath,
+  getStaffRoleMeta,
+  isAdminWorkspaceRole,
+} from "@/lib/permissions";
 
-export default function AdminConsultationsPage() {
-  const [selectedTab, setSelectedTab] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedOwner, setSelectedOwner] = useState("all");
-  const [isLoading, setIsLoading] = useState(true);
+export default function AdminOverviewPage() {
+  const { data: nextAuthSession } = useSession();
+  const stored = typeof window !== "undefined" ? getStoredAuth() : null;
+  const { data: profile } = useProfileQuery(
+    typeof window !== "undefined" ? Boolean(getAuthToken()) : false
+  );
+  const activeRole =
+    [profile?.role, stored?.role, nextAuthSession?.user?.role].find((r) =>
+      isAdminWorkspaceRole(r)
+    ) || "admin";
+  const roleMeta = getStaffRoleMeta(activeRole);
+  const canReadStudents = canAccessAdminPath(activeRole, "/admin/students");
+  const canManageRoles = canAccessAdminPath(activeRole, "/admin/roles");
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 400);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: students, isLoading: studentsLoading } = useStudentsQuery();
+  const { data: tutors, isLoading: tutorsLoading } = useTutorsQuery({ all: "true" });
+  const { data: programs, isLoading: programsLoading } = useProgramsQuery({ all: "true" });
+  const { data: subjects, isLoading: subjectsLoading } = useSubjectsQuery();
+  const { data: enrollments, isLoading: enrollmentsLoading } = useAllEnrollmentsQuery();
+  const { data: staffAccounts } = useStaffQuery(canManageRoles);
 
-  const [selectedInquiry, setSelectedInquiry] = useState<any>({
-    id: "INQ-1042",
-    name: "Aye Aye Win",
-    grade: "Grade 7",
-    subject: "Math support",
-    language: "Burmese",
-    stage: "New",
-    owner: "Jamie Lee",
-    followUp: "Nov 5, 2026 · 4:30 PM ET",
-    learningNeeds: "Grade 7 math · Build confidence with fractions before pre-algebra.",
-    familyPrefs: "Burmese preferred · America/New_York · Weekdays after 4:00 PM ET",
-    internalNote: "request Burmese language support before confirming the call.",
-  });
-
-  // 2 sample items aligned with DB
-  const inquiries = [
+  const kpis = [
     {
-      id: "INQ-1042",
-      name: "Aye Aye Win",
-      sub: "Grade 7 · Math support · Burmese",
-      stage: "New",
-      owner: "Unassigned",
-      action: "Assign & reply",
-      due: "Due today · 2:00 PM",
-      learningNeeds: "Grade 7 math · Build confidence with fractions before pre-algebra.",
-      familyPrefs: "Burmese preferred · America/New_York · Weekdays after 4:00 PM ET",
-      internalNote: "request Burmese language support before confirming the call.",
+      label: "Students",
+      value: students?.length ?? 0,
+      loading: studentsLoading,
+      href: "/admin/students",
+      icon: Users,
     },
     {
-      id: "INQ-1041",
-      name: "Sarah Martinez",
-      sub: "Grade 10 · SAT planning · English",
-      stage: "Booked",
-      owner: "Jamie Lee",
-      action: "Confirm time",
-      due: "Nov 6 · 11:00 AM ET",
-      learningNeeds: "Grade 10 SAT Math & Reading planning for Spring session.",
-      familyPrefs: "English · Eastern Time · Weekends preferred",
-      internalNote: "Family requested tutor with past college counseling background.",
+      label: "Tutors",
+      value: tutors?.length ?? 0,
+      loading: tutorsLoading,
+      href: "/admin/tutors",
+      icon: GraduationCap,
+    },
+    {
+      label: "Programs",
+      value: programs?.length ?? 0,
+      loading: programsLoading,
+      href: "/admin/programs",
+      icon: BookOpen,
+    },
+    {
+      label: "Subjects",
+      value: subjects?.length ?? 0,
+      loading: subjectsLoading,
+      href: "/admin/subjects",
+      icon: BookMarked,
     },
   ];
 
-  const filteredInquiries = inquiries.filter((item) => {
-    if (selectedTab === "new" && item.stage !== "New") return false;
-    if (selectedTab === "booked" && item.stage !== "Booked") return false;
-    if (selectedTab === "followup" && item.stage !== "Follow-up") return false;
-    if (selectedTab === "converted" && item.stage !== "Converted") return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      return (
-        item.name.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q) ||
-        item.sub.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
+  const filteredEnrollments = useMemo(() => {
+    return (enrollments ?? []).filter((enr) => {
+      if (statusFilter !== "all" && enr.status !== statusFilter) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        return (
+          (enr.studentName || "").toLowerCase().includes(q) ||
+          enr.programTitle.toLowerCase().includes(q) ||
+          (enr.paymentMethod || "").toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [enrollments, searchQuery, statusFilter]);
+
+  const pagination = usePagination(filteredEnrollments, 50);
+  const recentEnrollments = pagination.pageItems;
+  const hasActiveFilters = Boolean(searchQuery.trim()) || statusFilter !== "all";
 
   return (
-    <div className="space-y-6">
-      {/* Top Breadcrumb & Header */}
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-          Administration / Thursday, November 5, 2026
+    <div className="space-y-6 pb-12 font-sans">
+      {/* Clean Single-Line Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+            Overview
+          </h1>
+          <Badge
+            variant="outline"
+            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${roleMeta.badgeClass}`}
+          >
+            {roleMeta.label}
+          </Badge>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
-              Inquiries & consultations
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Turn a first conversation into the right learning plan.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer"
+
+        <div className="flex flex-wrap items-center gap-2">
+          {canManageRoles && (
+            <Link
+              href="/admin/roles"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all"
             >
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span>View calendar</span>
-            </button>
-            <button
-              type="button"
-              className="px-3.5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+              <ShieldCheck className="w-3.5 h-3.5 text-[#0A5C4C]" />
+              <span>Role Management</span>
+            </Link>
+          )}
+          {canAccessAdminPath(activeRole, "/admin/programs") && (
+            <Link
+              href="/admin/programs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#0A5C4C]" />
+              <span>Program</span>
+            </Link>
+          )}
+          {canAccessAdminPath(activeRole, "/admin/subjects") && (
+            <Link
+              href="/admin/subjects"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#0A5C4C]" />
+              <span>Subject</span>
+            </Link>
+          )}
+          {canAccessAdminPath(activeRole, "/admin/tutors") && (
+            <Link
+              href="/admin/tutors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold shadow-xs transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add inquiry</span>
-            </button>
-          </div>
+              <span>Add Tutor</span>
+            </Link>
+          )}
         </div>
       </div>
 
-      {/* 4 Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">Open consultations</div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">7</div>
-          <div className="text-[11px] text-amber-700 font-medium mt-1">
-            3 awaiting a first response
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">Follow-ups due today</div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">3</div>
-          <div className="text-[11px] text-slate-500 font-medium mt-1">
-            Oldest inquiry: 22 hours
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">Booked this week</div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">5</div>
-          <div className="text-[11px] text-slate-500 font-medium mt-1">
-            2 consultations still to happen
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-          <div className="text-[11px] font-semibold text-slate-500">Inquiry → enrollment</div>
-          <div className="text-3xl font-black text-[#0B1E2B] mt-1 font-display">62%</div>
-          <div className="text-[11px] text-teal-700 font-medium mt-1">
-            8 of 13 · October sample cohort
-          </div>
-        </div>
-      </div>
-
-      {/* Yellow Warning Banner */}
-      <Alert className="bg-amber-50/90 border-amber-200/80 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900">
-        <div className="flex items-center gap-2.5">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-          <AlertDescription className="text-xs text-amber-900">
-            <strong className="font-bold">3 families are waiting for a first reply.</strong> Language preferences are included before you reach out.
-          </AlertDescription>
-        </div>
-        <button
-          type="button"
-          onClick={() => setSelectedTab("new")}
-          className="text-amber-900 font-bold hover:underline flex items-center gap-1 self-start sm:self-auto cursor-pointer"
-        >
-          <span>Assign follow-ups</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-      </Alert>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200/80 pb-2">
-        {[
-          { id: "all", label: "All inquiries", count: 7 },
-          { id: "new", label: "New", count: 3 },
-          { id: "booked", label: "Booked", count: 2 },
-          { id: "followup", label: "Follow-up", count: 2 },
-          { id: "converted", label: "Converted", count: 0 },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setSelectedTab(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
-              selectedTab === tab.id
-                ? "bg-[#0B1E2B] text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-          >
-            {tab.label} {tab.count > 0 && <span className="opacity-70 ml-1 font-normal">{tab.count}</span>}
-          </button>
-        ))}
-      </div>
-
-      {/* Search and Dropdowns Bar */}
-      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search family, student or inquiry ID"
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-700"
-          />
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Select
-            value={selectedOwner}
-            onValueChange={(val) => val && setSelectedOwner(val)}
-          >
-            <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-700 font-medium text-xs h-8">
-              <SelectValue placeholder="Owner: All" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Owner: All</SelectItem>
-              <SelectItem value="jamie">Jamie Lee</SelectItem>
-              <SelectItem value="sofia">Sofia Diaz</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select defaultValue="Program: All">
-            <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-700 font-medium text-xs h-8">
-              <SelectValue placeholder="Program: All" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Program: All">Program: All</SelectItem>
-              <SelectItem value="Math">Math</SelectItem>
-              <SelectItem value="Reading & writing">Reading &amp; writing</SelectItem>
-              <SelectItem value="SAT planning">SAT planning</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select defaultValue="This week">
-            <SelectTrigger className="bg-slate-50 border-slate-200 text-slate-700 font-medium text-xs h-8">
-              <SelectValue placeholder="This week" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="This week">This week</SelectItem>
-              <SelectItem value="Today">Today</SelectItem>
-              <SelectItem value="This month">This month</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <button
-            onClick={() => {
-              setSearchQuery("");
-              setSelectedOwner("all");
-            }}
-            className="text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1 cursor-pointer"
-          >
-            Reset
-          </button>
-        </div>
-      </div>
-
-      {/* Main Grid: Pipeline Table + Selected Inquiry Drawer */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Family pipeline table (7 cols on lg) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0B1E2B]">Family pipeline</h2>
-            <button className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer">
-              <span>Manage stages</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="overflow-x-auto flex-1">
-            <Table className="w-full text-left text-xs">
-              <TableHeader className="bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                <TableRow>
-                  <TableHead className="py-3 px-4 font-bold text-slate-500">Family / Interest</TableHead>
-                  <TableHead className="py-3 px-3 font-bold text-slate-500">Stage</TableHead>
-                  <TableHead className="py-3 px-3 font-bold text-slate-500">Owner</TableHead>
-                  <TableHead className="py-3 px-4 text-right font-bold text-slate-500">Next Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-slate-100">
-                {isLoading ? (
-                  Array.from({ length: 2 }).map((_, idx) => (
-                    <TableRow key={`inq-skeleton-${idx}`}>
-                      <TableCell className="py-3 px-4">
-                        <Skeleton className="h-4 w-32 mb-1" />
-                        <Skeleton className="h-3 w-48" />
-                      </TableCell>
-                      <TableCell className="py-3 px-3">
-                        <Skeleton className="h-5 w-16 rounded-md" />
-                      </TableCell>
-                      <TableCell className="py-3 px-3">
-                        <Skeleton className="h-4 w-20" />
-                      </TableCell>
-                      <TableCell className="py-3 px-4 text-right">
-                        <Skeleton className="h-4 w-24 ml-auto mb-1" />
-                        <Skeleton className="h-3 w-16 ml-auto" />
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : filteredInquiries.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-slate-400">
-                      No inquiries found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredInquiries.map((item) => {
-                    const isSelected = selectedInquiry?.id === item.id;
-                    return (
-                      <TableRow
-                        key={item.id}
-                        onClick={() => setSelectedInquiry(item)}
-                        className={`hover:bg-slate-50/80 cursor-pointer transition-colors ${
-                          isSelected ? "bg-teal-50/50" : ""
-                        }`}
-                      >
-                        <TableCell className="py-3 px-4">
-                          <div className="font-bold text-[#0B1E2B]">{item.name}</div>
-                          <div className="text-[11px] text-slate-500 mt-0.5">{item.sub}</div>
-                        </TableCell>
-                        <TableCell className="py-3 px-3">
-                          <Badge
-                            variant="secondary"
-                            className={`text-[10px] font-bold ${
-                              item.stage === "New"
-                                ? "bg-amber-100 text-amber-800 hover:bg-amber-100 border-none"
-                                : item.stage === "Booked"
-                                ? "bg-teal-100 text-teal-800 hover:bg-teal-100 border-none"
-                                : "bg-slate-100 text-slate-700 hover:bg-slate-100 border-none"
-                            }`}
-                          >
-                            {item.stage}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="py-3 px-3 text-slate-600 font-medium">
-                          {item.owner}
-                        </TableCell>
-                        <TableCell className="py-3 px-4 text-right">
-                          <div className="font-semibold text-teal-800 hover:underline">
-                            {item.action}
-                          </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5">{item.due}</div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          <div className="p-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Showing {filteredInquiries.length} of 7 open inquiries</span>
-            <Pagination className="w-auto mx-0 justify-end">
-              <PaginationContent className="gap-1 text-xs">
-                <PaginationItem>
-                  <PaginationPrevious href="?page=1" text="" className="h-7 w-7 p-0 justify-center text-slate-600 hover:text-slate-900 cursor-pointer" />
-                </PaginationItem>
-                <PaginationItem>
-                  <span className="px-2 text-xs font-bold text-slate-700 select-none">Page 1</span>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext href="?page=1" text="" className="h-7 w-7 p-0 justify-center text-slate-600 hover:text-slate-900 cursor-pointer" />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        </div>
-
-        {/* Selected Inquiry Card (5 cols on lg) */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Selected Inquiry · {selectedInquiry?.id || "INQ-1042"}
-            </span>
-            <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-none text-[10px] font-bold">
-              First response needed
-            </Badge>
-          </div>
-
-          <div>
-            <h3 className="text-xl font-black text-[#0B1E2B] font-display">
-              {selectedInquiry?.name || "Aye Aye Win"}
-            </h3>
-          </div>
-
-          {/* Learning needs */}
-          <div className="space-y-1">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Learning needs
-            </div>
-            <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-              {selectedInquiry?.learningNeeds ||
-                "Grade 7 math · Build confidence with fractions before pre-algebra."}
-            </p>
-          </div>
-
-          {/* Family preferences */}
-          <div className="space-y-1">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Family preferences
-            </div>
-            <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-              {selectedInquiry?.familyPrefs ||
-                "Burmese preferred · America/New_York · Weekdays after 4:00 PM ET"}
-            </p>
-          </div>
-
-          {/* Form fields */}
-          <div className="space-y-3 pt-1">
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Consultation owner
-              </label>
-              <Select defaultValue="Jamie Lee">
-                <SelectTrigger className="w-full bg-slate-50 border-slate-200 text-xs text-slate-800 font-medium h-9">
-                  <SelectValue placeholder="Select owner" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Jamie Lee">Jamie Lee</SelectItem>
-                  <SelectItem value="Sofia Diaz">Sofia Diaz</SelectItem>
-                  <SelectItem value="Daniel Brooks">Daniel Brooks</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Next follow-up
-              </label>
-              <input
-                type="text"
-                defaultValue={selectedInquiry?.followUp || "Nov 5, 2026 · 4:30 PM ET"}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 font-medium"
-              />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Family local time: 4:30 PM · 20 min consultation
-              </span>
-            </div>
-
-            <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-xs text-slate-600">
-              <span className="font-bold text-slate-700">Internal note: </span>
-              {selectedInquiry?.internalNote ||
-                "request Burmese language support before confirming the call."}
-            </div>
-
-            <button
-              type="button"
-              className="w-full py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer mt-2"
-            >
-              Assign & send invitation
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Grid: Today's follow-up plan & Consultation outcome */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Today's follow-up plan */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0B1E2B]">Today&apos;s follow-up plan</h3>
-            <button className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1 cursor-pointer">
-              <span>Open task queue</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="space-y-3 pt-1">
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-              <div className="font-bold text-xs text-[#0B1E2B]">
-                Wei Zhang · Share Algebra I availability
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Jamie Lee · Due 4:00 PM ET · Chinese preferred
-              </div>
-              <button className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mt-1 cursor-pointer">
-                <span>Send three available times</span>
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-              <div className="font-bold text-xs text-[#0B1E2B]">
-                Sarah Martinez · Consultation confirmation
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Friday, Nov 6 · 11:00 AM ET · Jamie Lee
-              </div>
-              <button className="text-xs font-bold text-teal-700 hover:underline inline-flex items-center gap-1 mt-1 cursor-pointer">
-                <span>Confirm with family</span>
-                <ExternalLink className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Consultation outcome */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0B1E2B]">Consultation outcome</h3>
+      {/* Live Database KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map((item) => {
+          const Icon = item.icon;
+          const allowed = canAccessAdminPath(activeRole, item.href);
+          const targetHref = allowed ? item.href : "/admin";
+          return (
             <Link
-              href="/admin/students"
-              className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1"
+              key={item.label}
+              href={targetHref}
+              className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs hover:border-[#0A5C4C]/40 hover:shadow-sm transition-all group"
             >
-              <span>View enrollment</span>
-              <ExternalLink className="w-3 h-3" />
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {item.label}
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center">
+                  <Icon className="w-4 h-4" />
+                </div>
+              </div>
+              {item.loading && (item.label !== "Students" || canReadStudents) ? (
+                <Skeleton className="h-8 w-16 mt-1" />
+              ) : (
+                <div className="flex items-end justify-between">
+                  <span className="text-3xl font-black text-[#0B1E2B] font-display">
+                    {item.value}
+                  </span>
+                  {allowed && (
+                    <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover:text-[#0A5C4C] transition-colors" />
+                  )}
+                </div>
+              )}
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Account & Role Management Quick Overview (Administrator Only) */}
+      {canManageRoles && (
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#0B1E2B]">
+                  Account &amp; Role Management
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Manage Administrator, Academic Coordinator, Finance Manager, and Content Manager access levels
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/admin/roles"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold shadow-xs transition-all"
+            >
+              <span>Manage Roles &amp; Staff</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="space-y-3 pt-1">
-            <Alert className="p-3 bg-teal-50/80 border border-teal-200/80 rounded-xl flex items-start gap-2.5 text-xs text-teal-900">
-              <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
-              <AlertDescription className="text-xs text-teal-900 leading-snug">
-                <strong>Ethan Wilson&apos;s consultation is complete.</strong> Learning goals saved and family follow-up sent.
-              </AlertDescription>
-            </Alert>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Next step: match an Algebra I tutor and offer a first lesson. No enrollment is created until the family accepts.
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {ADMIN_WORKSPACE_ROLES.map((rKey) => {
+              const def = STAFF_ROLE_DEFINITIONS[rKey];
+              const count = (staffAccounts ?? []).filter((s) => s.role === rKey).length;
+              return (
+                <Link
+                  key={rKey}
+                  href="/admin/roles"
+                  className="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-[#0A5C4C]/40 transition-all"
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <Badge
+                      variant="outline"
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${def.badgeClass}`}
+                    >
+                      {def.label}
+                    </Badge>
+                    <span className="text-base font-black text-[#0B1E2B] font-display">
+                      {count}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 line-clamp-1">
+                    {def.scopeSummary}
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </div>
+      )}
+
+      {/* Recent Enrollments Table */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-[#0B1E2B]">Recent Enrollments</h2>
+          {canAccessAdminPath(activeRole, "/admin/payments") && (
+            <Link
+              href="/admin/payments"
+              className="text-xs font-bold text-[#0A5C4C] hover:underline inline-flex items-center gap-1"
+            >
+              <span>View all</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
+        </div>
+
+        <TableToolbar
+          search={
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search student or program..."
+            />
+          }
+          showReset={hasActiveFilters}
+          onReset={() => {
+            setSearchQuery("");
+            setStatusFilter("all");
+          }}
+        >
+          <FilterSelect
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: "all", label: "All" },
+              { value: "approved", label: "Approved" },
+              { value: "pending", label: "Pending" },
+              { value: "rejected", label: "Rejected" },
+            ]}
+          />
+        </TableToolbar>
+
+        <div className="overflow-x-auto">
+          <Table className="w-full text-left">
+            <TableHeader>
+              <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                <TableHead className="py-3 px-4 font-bold text-slate-500">Student</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">Program</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">Method</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 text-xs">
+              {enrollmentsLoading ? (
+                Array.from({ length: 3 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-44" /></TableCell>
+                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell className="py-3 px-4"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+                  </TableRow>
+                ))
+              ) : recentEnrollments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-10 text-center text-slate-400">
+                    No student enrollments recorded yet.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                recentEnrollments.map((enr) => (
+                  <TableRow key={enr._id} className="hover:bg-slate-50/60">
+                    <TableCell className="py-3 px-4 font-bold text-slate-900">
+                      {enr.studentName || "Student"}
+                    </TableCell>
+                    <TableCell className="py-3 px-4 text-slate-700">
+                      {enr.programTitle}
+                    </TableCell>
+                    <TableCell className="py-3 px-4 text-slate-600">
+                      {enr.paymentMethod}
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Badge
+                        variant="outline"
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize ${
+                          enr.status === "approved"
+                            ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                            : enr.status === "rejected"
+                            ? "bg-rose-100 text-rose-800 border-rose-200"
+                            : "bg-amber-100 text-amber-800 border-amber-200"
+                        }`}
+                      >
+                        {enr.status}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <TablePagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          total={pagination.total}
+          totalPages={pagination.totalPages}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
       </div>
     </div>
   );
 }
-

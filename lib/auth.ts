@@ -8,10 +8,10 @@ const API_BASE_URL =
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
-    maxAge: 24 * 60 * 60, // strictly 1 day limit (86,400 seconds)
+    maxAge: 24 * 60 * 60, // 1 day
   },
   jwt: {
-    maxAge: 24 * 60 * 60, // strictly 1 day limit
+    maxAge: 24 * 60 * 60, // 1 day
   },
   secret: process.env.NEXTAUTH_SECRET || "srs-super-secure-nextauth-secret-key-2026-production",
   pages: {
@@ -19,7 +19,6 @@ export const authOptions: NextAuthOptions = {
     error: "/login",
   },
   providers: [
-    // 1. Google OAuth Provider (Sign in with Gmail directly)
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID || "mock-google-client-id",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "mock-google-client-secret",
@@ -32,7 +31,6 @@ export const authOptions: NextAuthOptions = {
       },
     }),
 
-    // 2. Credentials Provider (Email & Password with SRS backend integration)
     CredentialsProvider({
       name: "SRS Credentials",
       credentials: {
@@ -47,13 +45,16 @@ export const authOptions: NextAuthOptions = {
         const email = credentials.email.toLowerCase().trim();
         const password = credentials.password;
 
-        // Try authenticating with backend srs-server
+        let serverReachable = false;
+        let serverErrorMsg = "Invalid email or password";
+
         try {
           const res = await fetch(`${API_BASE_URL}/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password }),
           });
+          serverReachable = true;
 
           const data = await res.json();
           if (res.ok && data?.con && data?.data) {
@@ -67,18 +68,26 @@ export const authOptions: NextAuthOptions = {
               accessToken: user.token,
             };
           }
+          if (data?.msg) {
+            serverErrorMsg = data.msg;
+          }
         } catch (err) {
-          console.warn("[NextAuth] Backend auth fetch failed, evaluating demo credentials:", err);
+          console.warn("[NextAuth] Backend unreachable, checking demo accounts:", err);
         }
 
-        // Demo credentials fallback for offline/development inspection
+        // If backend server responded (e.g. wrong password or unregistered email), reject immediately
+        if (serverReachable) {
+          throw new Error(serverErrorMsg);
+        }
+
+        // Offline-only fallback for local development when backend is down
         if (email.includes("admin")) {
           return {
             id: "USR-ADMIN",
             name: "Jamie Lee",
-            email: credentials.email,
+            email,
             role: "admin",
-            image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
+            image: "",
             accessToken: "mock-token-admin",
           };
         }
@@ -87,25 +96,14 @@ export const authOptions: NextAuthOptions = {
           return {
             id: "INS-101",
             name: "Lin Chen",
-            email: credentials.email,
+            email,
             role: "instructor",
-            image: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+            image: "",
             accessToken: "mock-token-instructor",
           };
         }
 
-        if (password.length >= 6) {
-          return {
-            id: "USR-STUDENT",
-            name: email.split("@")[0].replace(".", " "),
-            email: credentials.email,
-            role: "student",
-            image: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
-            accessToken: "mock-token-student",
-          };
-        }
-
-        throw new Error("Invalid email or password");
+        throw new Error(serverErrorMsg);
       },
     }),
   ],
@@ -118,15 +116,37 @@ export const authOptions: NextAuthOptions = {
         token.accessToken = user.accessToken;
       }
 
-      // Handle Google OAuth role determination
+      // Sync Google OAuth sign-ups / logins directly into MongoDB
       if (account?.provider === "google" && token.email) {
-        const lowerEmail = token.email.toLowerCase();
-        if (lowerEmail.includes("admin") || lowerEmail.endsWith("@srs-admin.com")) {
-          token.role = "admin";
-        } else if (lowerEmail.includes("instructor") || lowerEmail.includes("teacher")) {
-          token.role = "instructor";
-        } else {
-          token.role = token.role || "student";
+        const lowerEmail = token.email.toLowerCase().trim();
+        const defaultRole =
+          lowerEmail.includes("admin") || lowerEmail.endsWith("@srs-admin.com")
+            ? "admin"
+            : lowerEmail.includes("instructor") || lowerEmail.includes("teacher")
+            ? "instructor"
+            : "student";
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/auth/oauth`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: token.name || lowerEmail.split("@")[0],
+              email: lowerEmail,
+              avatar: token.picture || "",
+              role: defaultRole,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data?.con && data?.data) {
+            token.id = data.data._id;
+            token.role = data.data.role || defaultRole;
+            token.accessToken = data.data.token;
+          } else {
+            token.role = token.role || defaultRole;
+          }
+        } catch {
+          token.role = token.role || defaultRole;
         }
       }
 

@@ -5,10 +5,14 @@ export interface SchedulePayload {
   studentId?: string;
   courseCode: string;
   courseTitle: string;
-  dayOfWeek: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
-  dayDate: string;
+  dayIndex?: number;
+  dayLabel?: string;
+  dayOfWeek?: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+  dayDate?: string;
   startTime: string;
   endTime: string;
+  startHour?: number;
+  durationHours?: number;
   section: string;
   teachingType: "LECT" | "LAB" | "TUTORIAL";
   buildingRoom: string;

@@ -4,11 +4,8 @@ import {
   createSubject,
   updateSubject,
   deleteSubject,
-  SubjectPayload,
 } from "@/utils/api-requests/subjects";
-import { SubjectItem } from "./types";
-
-export type { SubjectPayload, SubjectItem };
+import { SubjectItem, SubjectPayload } from "./types";
 
 export const subjectsService = {
   getAll: async (params?: { programId?: string }): Promise<SubjectItem[]> => {

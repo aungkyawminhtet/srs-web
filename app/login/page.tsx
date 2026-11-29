@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, getSession } from "next-auth/react";
 import {
   GraduationCap,
   Mail,
@@ -17,7 +17,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { setStoredAuth } from "@/lib/api/client";
-import { instructorStore } from "@/lib/instructorStore";
+import { login as loginApi } from "@/utils/api-requests/auth";
+import { getStaffRoleMeta, isAdminWorkspaceRole } from "@/lib/permissions";
+import type { UserRole } from "@/lib/api/types";
 
 function LoginContent() {
   const router = useRouter();
@@ -76,9 +78,11 @@ function LoginContent() {
     setSuccessMessage("");
 
     try {
-      // 1. NextAuth sign in
+      const normalizedEmail = email.trim().toLowerCase();
+
+      // 1. Authenticate with NextAuth (which validates against srs-server MongoDB)
       const result = await signIn("credentials", {
-        email,
+        email: normalizedEmail,
         password,
         redirect: false,
       });
@@ -87,51 +91,61 @@ function LoginContent() {
         throw new Error(result.error);
       }
 
-      // 2. Resolve Role for immediate routing & local store sync
-      const lowerEmail = email.toLowerCase();
-      const isAdmin = lowerEmail.includes("admin");
-      const isInstructor =
-        lowerEmail.includes("instructor") ||
-        lowerEmail.includes("chen") ||
-        lowerEmail.includes("rivera");
+      // 2. Fetch full user session (including studentId, avatar, grade, phone) from backend API
+      let fullUser: any = null;
+      try {
+        fullUser = await loginApi({ email: normalizedEmail, password });
+      } catch {
+        // Offline demo fallback handled below via NextAuth session
+      }
+
+      const authSession = await getSession();
+      const sessionToken = fullUser?.token || authSession?.accessToken;
+      const sessionUserId = fullUser?._id || authSession?.user?.id;
+      const sessionRole = (fullUser?.role || authSession?.user?.role || "student") as UserRole;
+      const sessionName =
+        fullUser?.name || authSession?.user?.name || normalizedEmail.split("@")[0];
 
       let destination = callbackUrl;
 
-      if (isAdmin) {
-        setStoredAuth({
-          _id: "USR-ADMIN",
-          name: "Jamie Lee",
-          email,
-          role: "admin",
-          token: "mock-token-admin",
-          redirectUrl: "/admin",
-        });
+      if (isAdminWorkspaceRole(sessionRole)) {
+        const roleMeta = getStaffRoleMeta(sessionRole);
+        if (!fullUser) {
+          setStoredAuth({
+            _id: sessionUserId || "USR-ADMIN",
+            name: sessionName,
+            email: normalizedEmail,
+            role: sessionRole,
+            token: sessionToken || `mock-token-${sessionRole}`,
+            redirectUrl: "/admin",
+          });
+        }
         destination = destination || "/admin";
-        setSuccessMessage("Signed in as Admin. Redirecting to workspace...");
-      } else if (isInstructor) {
-        const found = instructorStore.getInstructorByEmail(email);
-        setStoredAuth({
-          _id: found?.id || "INS-101",
-          name: found?.name || "Lin Chen",
-          email,
-          role: "instructor",
-          phone: found?.phone || "+1 (555) 349-8201",
-          avatar: found?.avatar || "LC",
-          assignedCourses: found?.assignedCourses || ["math-that-clicks", "algebra-with-confidence"],
-          token: "mock-token-instructor",
-          redirectUrl: "/instructor",
-        });
+        setSuccessMessage(`Signed in as ${roleMeta.label}. Redirecting to workspace...`);
+      } else if (sessionRole === "instructor" || sessionRole === "tutor") {
+        if (!fullUser) {
+          setStoredAuth({
+            _id: sessionUserId || "INS-101",
+            name: sessionName,
+            email: normalizedEmail,
+            role: "instructor",
+            token: sessionToken || "mock-token-instructor",
+            redirectUrl: "/instructor",
+          });
+        }
         destination = destination || "/instructor";
         setSuccessMessage("Signed in as Instructor. Redirecting to portal...");
       } else {
-        setStoredAuth({
-          _id: "USR-STUDENT",
-          name: email.split("@")[0].replace(".", " "),
-          email,
-          role: "student",
-          token: "mock-token-student",
-          redirectUrl: "/dashboard",
-        });
+        if (!fullUser) {
+          setStoredAuth({
+            _id: sessionUserId || "USR-STUDENT",
+            name: sessionName,
+            email: normalizedEmail,
+            role: "student",
+            token: sessionToken || "mock-token-student",
+            redirectUrl: "/dashboard",
+          });
+        }
         destination = destination || "/dashboard";
         setSuccessMessage("Signed in successfully. Redirecting to student dashboard...");
       }

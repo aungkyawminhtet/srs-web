@@ -2,7 +2,14 @@
  * SRS Central Domain Types
  */
 
-export type UserRole = "student" | "admin" | "tutor" | "instructor";
+export type UserRole =
+  | "student"
+  | "admin"
+  | "coordinator"
+  | "finance_manager"
+  | "content_manager"
+  | "tutor"
+  | "instructor";
 
 export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 1 day limit in milliseconds (86,400,000 ms)
 
@@ -35,17 +42,37 @@ export interface ProgramItem {
   _id: string;
   title: string;
   slug?: string;
+  subject?: string;
   curriculum?: string;
+  category?: string;
   gradeLevel?: string;
+  level?: string;
+  format?: string;
   description?: string;
+  headline?: string;
+  overview?: string;
   tuitionFee?: number;
+  price?: number;
   currency?: string;
+  priceCurrency?: string;
+  priceText?: string;
+  duration?: string;
+  scheduleOptions?: string;
   thumbnail?: string;
+  iconName?: string;
+  tutorName?: string;
+  tutorRole?: string;
+  tutorAvatar?: string;
+  tutorId?: string;
+  lessonsCount?: number;
   subjectsCount?: number;
+  features?: string[];
   status?: "active" | "draft" | "archived";
+  isActive?: boolean;
   syllabus?: {
-    moduleNumber: number;
+    moduleNumber?: number;
     title: string;
+    desc?: string;
     description?: string;
     hours?: number;
   }[];
@@ -55,13 +82,35 @@ export interface ProgramItem {
 
 export interface SubjectItem {
   _id: string;
-  title: string;
-  code?: string;
-  description?: string;
+  name?: string;
+  title?: string;
+  code: string;
+  description: string;
+  category?: string;
   programId?: string | { _id: string; title: string };
   programTitle?: string;
   gradeLevel?: string;
   color?: string;
+  icon?: string;
+  iconName?: string;
+  programsCount?: number;
+  status?: "active" | "archived";
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SubjectPayload {
+  name: string;
+  title?: string;
+  code: string;
+  description: string;
+  category?: string;
+  programId?: string;
+  gradeLevel?: string;
+  color?: string;
+  icon?: string;
+  iconName?: string;
+  programsCount?: number;
   status?: "active" | "archived";
 }
 
@@ -70,15 +119,22 @@ export interface TutorItem {
   name: string;
   email?: string;
   title?: string;
+  role?: string;
+  subject?: string;
   bio?: string;
   avatar?: string;
   specialization?: string[];
   education?: string;
+  languages?: string[];
+  gradeRange?: string;
   experienceYears?: number;
   rating?: number;
   hourlyRate?: number;
+  activeStudents?: number;
+  availability?: string[];
   phone?: string;
   status?: "active" | "inactive";
+  isActive?: boolean;
 }
 
 export interface EnrollmentItem {
@@ -108,13 +164,17 @@ export interface ScheduleItem {
   studentId?: string;
   courseCode: string;
   courseTitle: string;
-  dayOfWeek: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
-  dayDate: string; // e.g. "16 Nov"
-  startTime: string; // e.g. "08.00"
-  endTime: string; // e.g. "10.00"
-  section: string; // e.g. "3"
+  dayIndex?: number;
+  dayLabel?: string;
+  dayOfWeek?: "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
+  dayDate?: string;
+  startTime: string;
+  endTime: string;
+  startHour?: number;
+  durationHours?: number;
+  section: string;
   teachingType: "LECT" | "LAB" | "TUTORIAL";
-  buildingRoom: string; // e.g. "E3 B 101"
+  buildingRoom: string;
   tutorName?: string;
   status?: "scheduled" | "completed" | "cancelled";
 }
@@ -123,19 +183,34 @@ export interface AssignmentItem {
   _id: string;
   studentId?: string;
   courseId?: string;
+  course?: string;
   courseTitle: string;
   title: string;
   description?: string;
+  meta?: string;
+  maxPoints?: number;
   dueDate: string;
   advisorName: string;
   advisorId?: string;
-  status: "pending" | "submitted" | "graded" | "late";
+  status: "assigned" | "missing" | "done" | "pending" | "submitted" | "graded" | "late";
   submissionLink?: string;
   submissionAttachment?: string;
   submissionNotes?: string;
   submittedAt?: string;
   grade?: string;
   feedback?: string;
+  submissions?: Array<{
+    _id?: string;
+    studentName: string;
+    reportLink?: string;
+    reportFileUrl?: string;
+    notes?: string;
+    submittedAt?: string;
+    status?: "submitted" | "reviewed";
+    score?: string;
+    feedback?: string;
+  }>;
+  createdAt?: string;
 }
 
 export interface LibraryItem {
@@ -164,4 +239,34 @@ export interface StudentListItem {
   enrollmentsCount?: number;
   status?: "active" | "suspended";
   createdAt: string;
+}
+
+export interface StaffAccountItem {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  avatar?: string;
+  role: "admin" | "coordinator" | "finance_manager" | "content_manager";
+  status?: "active" | "suspended";
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateStaffPayload {
+  name: string;
+  email: string;
+  password?: string;
+  phone?: string;
+  role: "admin" | "coordinator" | "finance_manager" | "content_manager";
+  status?: "active" | "suspended";
+}
+
+export interface UpdateStaffPayload {
+  name?: string;
+  email?: string;
+  password?: string;
+  phone?: string;
+  role?: "admin" | "coordinator" | "finance_manager" | "content_manager";
+  status?: "active" | "suspended";
 }
