@@ -3,6 +3,8 @@ import type { ScheduleItem } from "@/lib/api/types";
 
 export interface SchedulePayload {
   studentId?: string;
+  programId?: string;
+  tutorId?: string;
   courseCode: string;
   courseTitle: string;
   dayIndex?: number;
@@ -24,7 +26,7 @@ export interface SchedulePayload {
  * Get all schedules with optional filters
  */
 export async function getScheduleList(
-  params?: { studentId?: string; tutorId?: string },
+  params?: { studentId?: string; tutorId?: string; programId?: string; all?: string },
   token?: string | null
 ): Promise<ScheduleItem[]> {
   const response = await apiRequest(token).get<{ con: boolean; data: ScheduleItem[] }>("/schedules", {

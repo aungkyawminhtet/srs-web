@@ -1,5 +1,10 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig } from "axios";
-import { clearAuthSession, getAuthToken } from "@/lib/api/client";
+import {
+  clearAuthSession,
+  getAuthToken,
+  getStoredAuth,
+  setStoredAuth,
+} from "@/lib/api/client";
 
 /**
  * Normalizes configured base API URL
@@ -21,30 +26,81 @@ const getProxyBasePath = (): string => {
 };
 
 let isUnauthorizedRedirecting = false;
+let activeRefreshPromise: Promise<string | null> | null = null;
 
 /**
- * Handles 401 Unauthorized responses globally
+ * Handles unrecoverable 401 Unauthorized responses globally
  */
 const handleUnauthorized = () => {
   if (typeof window === "undefined" || isUnauthorizedRedirecting) {
     return;
   }
 
-  // Clear session from localStorage and cookies
   clearAuthSession();
 
   const pathname = window.location.pathname;
-  if (pathname === "/login" || pathname === "/register" || pathname === "/forgot-password") {
+  if (
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password"
+  ) {
     return;
   }
 
   isUnauthorizedRedirecting = true;
-  window.location.href = `/login?from=${encodeURIComponent(pathname)}`;
+  window.location.href = `/login?error=session_expired&callbackUrl=${encodeURIComponent(
+    pathname
+  )}`;
 };
 
 /**
- * Creates and returns a configured Axios instance
- * Compatible with the oms_web architecture: apiRequest(token)
+ * Single-flight silent access token refresh using httpOnly refreshToken cookie
+ */
+const refreshAccessToken = async (baseURL: string): Promise<string | null> => {
+  if (typeof window === "undefined") return null;
+
+  if (!activeRefreshPromise) {
+    activeRefreshPromise = axios
+      .post(
+        `${baseURL}/auth/refresh-token`,
+        {},
+        {
+          withCredentials: true,
+          timeout: 10000,
+          headers: { Accept: "application/json" },
+        }
+      )
+      .then((res) => {
+        const payload = res.data?.data ?? res.data?.result ?? res.data;
+        const newToken: string | undefined = payload?.token;
+        if (!newToken) return null;
+
+        const current = getStoredAuth();
+        const refreshedUser = payload?.user;
+        if (current || refreshedUser) {
+          setStoredAuth({
+            ...(current || {}),
+            ...(refreshedUser || {}),
+            _id: refreshedUser?._id || current?._id || "",
+            name: refreshedUser?.name || current?.name || "",
+            email: refreshedUser?.email || current?.email || "",
+            role: refreshedUser?.role || current?.role || "student",
+            token: newToken,
+          });
+        }
+        return newToken;
+      })
+      .catch(() => null)
+      .finally(() => {
+        activeRefreshPromise = null;
+      });
+  }
+
+  return activeRefreshPromise;
+};
+
+/**
+ * Creates and returns a configured Axios instance with silent 401 refresh
  */
 export const apiRequest = (
   token?: string | null | undefined,
@@ -66,19 +122,43 @@ export const apiRequest = (
   const instance = axios.create({
     baseURL,
     timeout: 30000,
+    withCredentials: true,
     headers,
     ...config,
   });
 
-  // Response Interceptor: handle 401 and extract meaningful error messages
   instance.interceptors.response.use(
     (response) => response,
-    (error: AxiosError<any>) => {
-      if (error.response?.status === 401) {
+    async (error: AxiosError<any>) => {
+      const originalRequest = error.config as
+        | (AxiosRequestConfig & { _retry?: boolean })
+        | undefined;
+      const reqUrl = String(originalRequest?.url || "");
+      const isAuthEndpoint =
+        reqUrl.includes("/auth/login") ||
+        reqUrl.includes("/auth/register") ||
+        reqUrl.includes("/auth/refresh");
+
+      if (
+        error.response?.status === 401 &&
+        originalRequest &&
+        !originalRequest._retry &&
+        !isAuthEndpoint
+      ) {
+        originalRequest._retry = true;
+        const freshToken = await refreshAccessToken(baseURL);
+        if (freshToken) {
+          originalRequest.headers = {
+            ...(originalRequest.headers as Record<string, string>),
+            Authorization: `Bearer ${freshToken}`,
+          };
+          return instance.request(originalRequest);
+        }
+        handleUnauthorized();
+      } else if (error.response?.status === 401 && !isAuthEndpoint) {
         handleUnauthorized();
       }
 
-      // Format custom error message from server envelope
       const serverMsg =
         error.response?.data?.msg ||
         error.response?.data?.message ||

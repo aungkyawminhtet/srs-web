@@ -18,7 +18,12 @@ export function useWeeklyScheduleQuery(studentId?: string) {
   });
 }
 
-export function useSchedulesQuery(filters?: { studentId?: string; tutorId?: string }) {
+export function useSchedulesQuery(filters?: {
+  studentId?: string;
+  tutorId?: string;
+  programId?: string;
+  all?: string;
+}) {
   return useQuery({
     queryKey: queryKeys.schedules.list(filters),
     queryFn: () => getScheduleList(filters),

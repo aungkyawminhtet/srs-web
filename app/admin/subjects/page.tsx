@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   BookMarked,
-  Search,
   Plus,
   Edit,
   Trash2,
@@ -15,7 +14,7 @@ import {
   Code2,
   Target,
   GraduationCap,
-  Sparkles,
+  Award,
   CheckCircle2,
   FolderOpen,
 } from "lucide-react";
@@ -36,12 +35,13 @@ import {
   SearchInput,
   FilterSelect,
 } from "@/components/shared/TableToolbar";
-import { FormSelect } from "@/components/shared/CustomSelect";
+import { FormSelect, MultiFormSelect } from "@/components/shared/CustomSelect";
 import {
   useSubjectsQuery,
   useCreateSubjectMutation,
   useUpdateSubjectMutation,
   useDeleteSubjectMutation,
+  useProgramsQuery,
 } from "@/hooks/api";
 import { SubjectItem, SubjectPayload } from "@/lib/api/types";
 
@@ -52,7 +52,15 @@ const iconMap: Record<string, React.ElementType> = {
   Code2,
   Target,
   GraduationCap,
-  Sparkles,
+  Award,
+  Sparkles: Award,
+};
+
+const extractId = (val: any): string => {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object" && val._id) return String(val._id);
+  return "";
 };
 
 export default function AdminSubjectsPage() {
@@ -62,6 +70,7 @@ export default function AdminSubjectsPage() {
 
   // TanStack Query Hooks
   const { data: dbSubjects, isLoading } = useSubjectsQuery();
+  const { data: dbPrograms } = useProgramsQuery({ all: "true" });
   const createMutation = useCreateSubjectMutation();
   const updateMutation = useUpdateSubjectMutation();
   const deleteMutation = useDeleteSubjectMutation();
@@ -79,18 +88,39 @@ export default function AdminSubjectsPage() {
   const [formIcon, setFormIcon] = useState("BookOpen");
   const [formColor, setFormColor] = useState("#0A5C4C");
   const [formGradeLevel, setFormGradeLevel] = useState("Grades K-12");
+  const [formProgramIds, setFormProgramIds] = useState<string[]>([]);
   const [formStatus, setFormStatus] = useState<"active" | "archived">("active");
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Display live database subjects only (no hardcoded default sample data)
   const subjects: SubjectItem[] = dbSubjects ?? [];
+
+  const getConnectedProgramsForSubject = useMemo(() => {
+    return (subject: SubjectItem) => {
+      const explicitIds = new Set(
+        [
+          ...(subject.programIds || []).map(extractId),
+          extractId(subject.programId),
+        ].filter(Boolean)
+      );
+      const subjNameLower = (subject.name || subject.title || "").toLowerCase();
+
+      return (dbPrograms || []).filter((p) => {
+        if (explicitIds.has(p._id)) return true;
+        if (extractId(p.subjectId) === subject._id) return true;
+        if ((p.subjectIds || []).some((sid) => extractId(sid) === subject._id)) return true;
+        if (subjNameLower && (p.subject || "").toLowerCase() === subjNameLower) return true;
+        return false;
+      });
+    };
+  }, [dbPrograms]);
 
   const filteredSubjects = subjects.filter((subject) => {
     const subjectName = subject.name || subject.title || "";
     const matchesSearch =
       subjectName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (subject.code && subject.code.toLowerCase().includes(searchTerm.toLowerCase())) ||
-      (subject.description && subject.description.toLowerCase().includes(searchTerm.toLowerCase()));
+      (subject.description &&
+        subject.description.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesCategory =
       categoryFilter === "all" ||
@@ -111,12 +141,14 @@ export default function AdminSubjectsPage() {
     setFormIcon("BookOpen");
     setFormColor("#0A5C4C");
     setFormGradeLevel("Grades K-12");
+    setFormProgramIds([]);
     setFormStatus("active");
     setFormError(null);
     setIsModalOpen(true);
   };
 
   const openEditModal = (subject: SubjectItem) => {
+    const linked = getConnectedProgramsForSubject(subject).map((p) => p._id);
     setEditingSubject(subject);
     setFormName(subject.name || subject.title || "");
     setFormCode(subject.code || "");
@@ -125,9 +157,18 @@ export default function AdminSubjectsPage() {
     setFormIcon(subject.icon || subject.iconName || "BookOpen");
     setFormColor(subject.color || "#0A5C4C");
     setFormGradeLevel(subject.gradeLevel || "Grades K-12");
+    setFormProgramIds(linked);
     setFormStatus(subject.status || "active");
     setFormError(null);
     setIsModalOpen(true);
+  };
+
+  const toggleProgramId = (programId: string) => {
+    setFormProgramIds((prev) =>
+      prev.includes(programId)
+        ? prev.filter((id) => id !== programId)
+        : [...prev, programId]
+    );
   };
 
   const handleSaveSubject = async (e: React.FormEvent) => {
@@ -146,11 +187,13 @@ export default function AdminSubjectsPage() {
       title: formName.trim(),
       code: formCode.trim().toUpperCase(),
       category: formCategory,
-      description: formDescription.trim(),
+      description: formDescription.trim() || `Core academic pathway in ${formName.trim()}.`,
       icon: formIcon,
       iconName: formIcon,
       color: formColor,
       gradeLevel: formGradeLevel,
+      programIds: formProgramIds,
+      programId: formProgramIds[0] || undefined,
       status: formStatus,
     };
 
@@ -175,7 +218,6 @@ export default function AdminSubjectsPage() {
     }
   };
 
-  // Metric aggregates
   const totalCount = subjects.length;
   const activeCount = subjects.filter((s) => s.status !== "archived").length;
   const categoriesCount = new Set(subjects.map((s) => s.category || "General")).size;
@@ -185,15 +227,20 @@ export default function AdminSubjectsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Clean Single-Line Page Header */}
+      {/* Header */}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-          Subjects
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+            Subjects
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Create academic disciplines and connect them directly with Programs and Instructors.
+          </p>
+        </div>
 
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483b] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483b] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Subject</span>
@@ -223,7 +270,7 @@ export default function AdminSubjectsPage() {
             Curriculum Categories
           </span>
           <div className="text-2xl font-black text-amber-900 font-display">{categoriesCount}</div>
-          <span className="text-xs text-slate-500 mt-1 block">STEM, Humanities & Tech</span>
+          <span className="text-xs text-slate-500 mt-1 block">STEM, Humanities &amp; Tech</span>
         </div>
       </div>
 
@@ -272,18 +319,16 @@ export default function AdminSubjectsPage() {
         <Table>
           <TableHeader className="bg-slate-50/80">
             <TableRow>
-              <TableHead className="w-[300px]">Subject Discipline</TableHead>
+              <TableHead className="w-[280px]">Subject Discipline</TableHead>
               <TableHead>Code</TableHead>
               <TableHead>Category</TableHead>
-              <TableHead>Grade Level</TableHead>
-              <TableHead>Programs</TableHead>
+              <TableHead>Connected Programs</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
-              // Skeleton Loading State
               Array.from({ length: 3 }).map((_, idx) => (
                 <TableRow key={idx}>
                   <TableCell>
@@ -297,20 +342,21 @@ export default function AdminSubjectsPage() {
                   </TableCell>
                   <TableCell><Skeleton className="h-6 w-16 rounded-md" /></TableCell>
                   <TableCell><Skeleton className="h-6 w-20 rounded-md" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                  <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+                  <TableCell><Skeleton className="h-6 w-36 rounded-md" /></TableCell>
                   <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
                   <TableCell className="text-right"><Skeleton className="h-8 w-16 ml-auto rounded-lg" /></TableCell>
                 </TableRow>
               ))
             ) : filteredSubjects.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-48 text-center">
+                <TableCell colSpan={6} className="h-48 text-center">
                   <div className="flex flex-col items-center justify-center text-slate-400">
                     <BookMarked className="w-8 h-8 mb-2 stroke-[1.5]" />
                     <p className="text-sm font-semibold text-slate-600">No subjects found</p>
                     <p className="text-xs text-slate-400 mt-1">
-                      {searchTerm ? "Try modifying your search query or filters" : "Click 'New Subject' above to create one."}
+                      {searchTerm
+                        ? "Try modifying your search query or filters"
+                        : "Click 'Add Subject' above to create one."}
                     </p>
                   </div>
                 </TableCell>
@@ -319,10 +365,10 @@ export default function AdminSubjectsPage() {
               pagination.pageItems.map((subject) => {
                 const IconComp = iconMap[subject.icon || subject.iconName || ""] || BookOpen;
                 const subjectName = subject.name || subject.title || "Unnamed Subject";
+                const connectedProgs = getConnectedProgramsForSubject(subject);
 
                 return (
                   <TableRow key={subject._id} className="hover:bg-slate-50/70 transition-colors">
-                    {/* Name & Icon */}
                     <TableCell>
                       <div className="flex items-center gap-3.5">
                         <div
@@ -343,20 +389,18 @@ export default function AdminSubjectsPage() {
                             {subjectName}
                           </Link>
                           <p className="text-xs text-slate-500 line-clamp-1">
-                            {subject.description || "No description provided."}
+                            {subject.gradeLevel || "Grades K-12"} · {subject.description}
                           </p>
                         </div>
                       </div>
                     </TableCell>
 
-                    {/* Code */}
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-xs font-bold bg-slate-50">
                         {subject.code || "N/A"}
                       </Badge>
                     </TableCell>
 
-                    {/* Category */}
                     <TableCell>
                       <Badge
                         variant="secondary"
@@ -366,20 +410,33 @@ export default function AdminSubjectsPage() {
                       </Badge>
                     </TableCell>
 
-                    {/* Grade Level */}
-                    <TableCell className="text-xs text-slate-600 font-medium">
-                      {subject.gradeLevel || "Grades K-12"}
-                    </TableCell>
-
-                    {/* Programs Count */}
                     <TableCell>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-                        <FolderOpen className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{subject.programsCount ?? 1}</span>
-                      </span>
+                      {connectedProgs.length === 0 ? (
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                          <FolderOpen className="w-3.5 h-3.5" />
+                          <span>{subject.programsCount ?? 0} linked</span>
+                        </span>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {connectedProgs.slice(0, 2).map((p) => (
+                            <Link
+                              key={p._id}
+                              href={`/programs/${p.slug || p._id}`}
+                              target="_blank"
+                              className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-[11px] font-semibold hover:bg-emerald-100 transition-colors"
+                            >
+                              {p.title}
+                            </Link>
+                          ))}
+                          {connectedProgs.length > 2 && (
+                            <span className="text-[11px] font-semibold text-slate-400">
+                              +{connectedProgs.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </TableCell>
 
-                    {/* Status */}
                     <TableCell>
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
@@ -392,7 +449,6 @@ export default function AdminSubjectsPage() {
                       </span>
                     </TableCell>
 
-                    {/* Actions */}
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
@@ -405,7 +461,7 @@ export default function AdminSubjectsPage() {
                         </Link>
                         <button
                           onClick={() => openEditModal(subject)}
-                          title="Edit subject"
+                          title="Edit subject & connected programs"
                           className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                         >
                           <Edit className="w-4 h-4" />
@@ -439,7 +495,7 @@ export default function AdminSubjectsPage() {
       {/* CREATE / EDIT SUBJECT MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200/80 max-h-[90vh] overflow-y-auto space-y-5">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200/80 max-h-[90vh] overflow-y-auto space-y-5">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
@@ -447,10 +503,10 @@ export default function AdminSubjectsPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-black text-slate-900 font-display">
-                    {editingSubject ? "Edit Subject" : "Create New Subject"}
+                    {editingSubject ? "Edit Subject & Connections" : "Create New Subject"}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Define curriculum attributes and public exploration settings
+                    Define subject details and link Programs that belong to this discipline
                   </p>
                 </div>
               </div>
@@ -469,7 +525,6 @@ export default function AdminSubjectsPage() {
             )}
 
             <form onSubmit={handleSaveSubject} className="space-y-4">
-              {/* Name & Code */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-xs font-bold text-slate-700">Subject Name *</label>
@@ -478,7 +533,7 @@ export default function AdminSubjectsPage() {
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="e.g. Mathematics"
+                    placeholder="e.g. Computer Science"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#0A5C4C]/20 focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -490,13 +545,12 @@ export default function AdminSubjectsPage() {
                     required
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value)}
-                    placeholder="e.g. MATH"
+                    placeholder="e.g. CS"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-[#0A5C4C]/20 focus:border-[#0A5C4C]"
                   />
                 </div>
               </div>
 
-              {/* Category & Grade Level */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Curriculum Category</label>
@@ -530,9 +584,8 @@ export default function AdminSubjectsPage() {
                 </div>
               </div>
 
-              {/* Description */}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Description & Overview</label>
+                <label className="text-xs font-bold text-slate-700">Description &amp; Overview</label>
                 <textarea
                   rows={3}
                   value={formDescription}
@@ -542,7 +595,23 @@ export default function AdminSubjectsPage() {
                 />
               </div>
 
-              {/* Icon & Theme Color */}
+              {/* Connect Programs Dropdown (Default: None) */}
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Connect Programs
+                </label>
+                <MultiFormSelect
+                  values={formProgramIds}
+                  onChange={setFormProgramIds}
+                  noneLabel="None"
+                  options={(dbPrograms || []).map((prog) => ({
+                    value: prog._id,
+                    label: prog.title,
+                    description: prog.gradeLevel || prog.level || "All Levels",
+                  }))}
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Display Icon</label>
@@ -556,7 +625,7 @@ export default function AdminSubjectsPage() {
                       { value: "Code2", label: "Code (Technology)" },
                       { value: "Target", label: "Target (Test Prep)" },
                       { value: "GraduationCap", label: "Graduation Cap (College)" },
-                      { value: "Sparkles", label: "Sparkles (Enrichment)" },
+                      { value: "Award", label: "Award (Enrichment)" },
                     ]}
                   />
                 </div>
@@ -580,7 +649,6 @@ export default function AdminSubjectsPage() {
                 </div>
               </div>
 
-              {/* Status */}
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Status</label>
                 <div className="flex items-center gap-4 pt-1">
@@ -607,7 +675,6 @@ export default function AdminSubjectsPage() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -646,7 +713,7 @@ export default function AdminSubjectsPage() {
             <div>
               <h4 className="text-base font-bold text-slate-900 font-display">Delete Subject?</h4>
               <p className="text-xs text-slate-500 mt-1">
-                Are you sure you want to delete this subject? Public learner pathways connected to this code will be affected.
+                Are you sure you want to delete this subject? Connected programs will remain published.
               </p>
             </div>
             <div className="flex items-center justify-center gap-3 pt-2">

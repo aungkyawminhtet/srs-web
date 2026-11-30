@@ -4,7 +4,6 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Plus,
-  Search,
   ExternalLink,
   CheckCircle2,
   X,
@@ -14,6 +13,8 @@ import {
   AlertTriangle,
   Loader2,
   BookOpen,
+  Layers,
+  Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -33,46 +34,127 @@ import {
   SearchInput,
   FilterSelect,
 } from "@/components/shared/TableToolbar";
-import { FormSelect } from "@/components/shared/CustomSelect";
+import { FormSelect, MultiFormSelect } from "@/components/shared/CustomSelect";
 import {
   useProgramsQuery,
   useCreateProgramMutation,
   useUpdateProgramMutation,
   useDeleteProgramMutation,
   useSubjectsQuery,
+  useTutorsQuery,
 } from "@/hooks/api";
 
-export interface AdminProgramItem {
-  id: string;
+export interface SyllabusModuleFormItem {
+  title: string;
+  description: string;
+  hours?: number;
+  topicsText: string;
+}
+
+export interface AdminProgramFormState {
+  id?: string;
   slug?: string;
   name: string;
+  headline: string;
   subject: string;
+  subjectId: string;
   grades: string;
   format: string;
-  enrolled: number;
-  state: "Published" | "Draft" | "Archived";
   price: string;
+  duration: string;
+  lessonsCount: number;
+  scheduleOptions: string;
+  iconName: string;
   promise: string;
+  overview: string;
+  features: string[];
+  syllabus: SyllabusModuleFormItem[];
+  instructorIds: string[];
+  state: "Published" | "Draft" | "Archived";
+  thumbnail: string;
+}
+
+export interface AdminProgramRow extends AdminProgramFormState {
+  id: string;
   delivery: string;
-  thumbnail?: string;
+  mentorsCount: number;
 }
 
 const BASE_SUBJECT_OPTIONS = [
   "Mathematics",
   "Science",
   "English",
+  "Computer Science",
   "Technology",
   "Test preparation",
   "Social Studies",
 ];
 
-const GRADE_OPTIONS = ["K-3", "4-6", "7-9", "10-12", "Grades K-5", "Grades 6-8", "Grades 9-12", "All Levels"];
+const GRADE_OPTIONS = [
+  "K-3",
+  "4-6",
+  "7-9",
+  "10-12",
+  "Grades K-5",
+  "Grades 6-8",
+  "Grades 9-12",
+  "College / University",
+  "All Levels",
+];
+
 const FORMAT_OPTIONS = ["One-to-one", "Small group · 3–5", "Both formats"];
+
+const ICON_OPTIONS = [
+  { value: "BookOpen", label: "Book (General / Reading)" },
+  { value: "Code2", label: "Code (CS / Database / Tech)" },
+  { value: "Calculator", label: "Calculator (Mathematics)" },
+  { value: "FlaskConical", label: "Lab Flask (Sciences)" },
+  { value: "TrendingUp", label: "Trending Up (Economics / Data)" },
+  { value: "PenTool", label: "Pen (Writing / Design)" },
+  { value: "Shapes", label: "Shapes (Foundations)" },
+  { value: "Target", label: "Target (Exam Prep)" },
+  { value: "GraduationCap", label: "Graduation Cap (College)" },
+];
 
 const parsePriceNumber = (priceText: string): number => {
   const num = parseFloat(priceText.replace(/[^0-9.]/g, ""));
   return Number.isNaN(num) ? 240 : num;
 };
+
+const extractId = (val: any): string => {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object" && val._id) return String(val._id);
+  return "";
+};
+
+const buildDefaultOutcomes = (subjectLabel: string): string[] => [
+  `Build strong conceptual mastery in ${subjectLabel}`,
+  "Personalized pacing aligned to current schoolwork",
+  "Interactive problem-solving with live mentor feedback",
+  "Regular progress checkpoints shared with families",
+];
+
+const buildDefaultSyllabus = (subjectLabel: string): SyllabusModuleFormItem[] => [
+  {
+    title: "Diagnostic & Core Foundations",
+    description: `Assess current strengths in ${subjectLabel} and establish clear learning milestones.`,
+    hours: 4,
+    topicsText: "Baseline skill check & goal setting\nCore concept review & confidence building",
+  },
+  {
+    title: "Guided Practice & Application",
+    description: "Work through progressively challenging problems with real-time mentor feedback.",
+    hours: 6,
+    topicsText: "Step-by-step problem solving strategies\nSchool coursework & assignment alignment",
+  },
+  {
+    title: "Mastery & Independent Fluency",
+    description: "Synthesize concepts and prepare confidently for quizzes, projects, and exams.",
+    hours: 6,
+    topicsText: "Independent application & review\nMilestone assessment & next-step roadmap",
+  },
+];
 
 export default function AdminProgramsPage() {
   const [selectedTab, setSelectedTab] = useState("all");
@@ -84,6 +166,7 @@ export default function AdminProgramsPage() {
   // Live database queries & mutations
   const { data: dbPrograms, isLoading: isProgramsLoading } = useProgramsQuery({ all: "true" });
   const { data: dbSubjects } = useSubjectsQuery();
+  const { data: dbTutors } = useTutorsQuery({ all: "true" });
   const createMutation = useCreateProgramMutation();
   const updateMutation = useUpdateProgramMutation();
   const deleteMutation = useDeleteProgramMutation();
@@ -95,13 +178,34 @@ export default function AdminProgramsPage() {
     return Array.from(new Set([...dynamicNames, ...BASE_SUBJECT_OPTIONS]));
   }, [dbSubjects]);
 
-  const programs: AdminProgramItem[] = useMemo(() => {
+  const makeBlankForm = (): AdminProgramFormState => ({
+    name: "",
+    headline: "",
+    subject: "General",
+    subjectId: "",
+    grades: "Grades 9-12",
+    format: "One-to-one",
+    price: "$240/month",
+    duration: "60 min",
+    lessonsCount: 8,
+    scheduleOptions: "Flexible weekday & weekend slots",
+    iconName: "BookOpen",
+    promise: "",
+    overview: "",
+    features: buildDefaultOutcomes("this course"),
+    syllabus: buildDefaultSyllabus("this course"),
+    instructorIds: [],
+    state: "Published",
+    thumbnail: "",
+  });
+
+  const programs: AdminProgramRow[] = useMemo(() => {
     if (!dbPrograms) return [];
     return dbPrograms.map((p) => {
       const formatVal = p.format || "One-to-one";
       const durationVal = p.duration || "60 min";
       const lessonsVal = p.lessonsCount || 8;
-      const statusVal =
+      const statusVal: "Published" | "Draft" | "Archived" =
         p.status === "draft"
           ? "Draft"
           : p.status === "archived" || p.isActive === false
@@ -115,148 +219,233 @@ export default function AdminProgramsPage() {
           ? `$${p.price}/month`
           : "$240/month");
 
+      const subjName = p.subject || p.curriculum || "General";
+      const directSubjId = extractId(p.subjectId);
+      const matchedSubjDoc =
+        (dbSubjects || []).find((s) => s._id === directSubjId) ||
+        (dbSubjects || []).find(
+          (s) => (s.name || s.title || "").toLowerCase() === subjName.toLowerCase()
+        );
+
+      // Collect connected instructors from both Program.instructorIds and Tutor.programIds
+      const fromProgIds = (p.instructorIds || []).map(extractId).filter(Boolean);
+      const leadId = extractId(p.tutorId);
+      const fromTutors = (dbTutors || [])
+        .filter((t) =>
+          (t.programIds || []).some((pid) => extractId(pid) === p._id)
+        )
+        .map((t) => t._id);
+      const mergedInstructorIds = Array.from(
+        new Set([...fromProgIds, ...(leadId ? [leadId] : []), ...fromTutors])
+      );
+
+      const savedFeatures =
+        p.features && p.features.length > 0
+          ? p.features
+          : buildDefaultOutcomes(subjName);
+
+      const savedSyllabus: SyllabusModuleFormItem[] =
+        p.syllabus && p.syllabus.length > 0
+          ? p.syllabus.map((m, idx) => {
+              const desc = m.description || m.desc || "";
+              const topicsArr =
+                m.topics && m.topics.length > 0
+                  ? m.topics
+                  : [desc || "Guided concept walkthrough", "Interactive practice & feedback"];
+              return {
+                title: m.title || `Module ${idx + 1}`,
+                description: desc,
+                hours: m.hours,
+                topicsText: topicsArr.join("\n"),
+              };
+            })
+          : buildDefaultSyllabus(subjName);
+
       return {
         id: p._id,
         slug: p.slug,
         name: p.title,
-        subject: p.subject || p.curriculum || "General",
+        headline: p.headline && p.headline !== p.description ? p.headline : "",
+        subject: matchedSubjDoc?.name || matchedSubjDoc?.title || subjName,
+        subjectId: matchedSubjDoc?._id || directSubjId || "",
         grades: p.gradeLevel || p.level || "All Levels",
         format: formatVal,
-        enrolled: 0,
-        state: statusVal,
         price: priceVal,
+        duration: durationVal,
+        lessonsCount: lessonsVal,
+        scheduleOptions: p.scheduleOptions || "Flexible weekday & weekend slots",
+        iconName: p.iconName || "BookOpen",
         promise: p.description || "",
-        delivery: `${formatVal} · ${durationVal} · ${lessonsVal} lessons / month`,
-        thumbnail: p.thumbnail,
+        overview: p.overview || p.description || "",
+        features: savedFeatures,
+        syllabus: savedSyllabus,
+        instructorIds: mergedInstructorIds,
+        mentorsCount: mergedInstructorIds.length,
+        state: statusVal,
+        delivery: `${formatVal} · ${durationVal} · ${lessonsVal} lessons`,
+        thumbnail: p.thumbnail || "",
       };
     });
-  }, [dbPrograms]);
+  }, [dbPrograms, dbSubjects, dbTutors]);
 
-  // Modals state
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({
-    name: "",
-    subject: "Mathematics",
-    grades: "7-9",
-    format: "One-to-one",
-    price: "$240/month",
-    promise: "",
-    state: "Published" as "Published" | "Draft",
-    thumbnail: "",
-  });
+  // Modal states
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formState, setFormState] = useState<AdminProgramFormState>(() => makeBlankForm());
 
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [editingProgram, setEditingProgram] = useState<AdminProgramItem | null>(null);
-
-  const [isViewOpen, setIsViewOpen] = useState(false);
-  const [viewingProgram, setViewingProgram] = useState<AdminProgramItem | null>(null);
-
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deletingProgram, setDeletingProgram] = useState<AdminProgramItem | null>(null);
+  const [viewingProgram, setViewingProgram] = useState<AdminProgramRow | null>(null);
+  const [deletingProgram, setDeletingProgram] = useState<AdminProgramRow | null>(null);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
     setTimeout(() => setNotice(null), 3500);
   };
 
-  // --- CRUD: CREATE ---
-  const handleCreateSubmit = async (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setFormError(null);
+    setFormMode("create");
+    setFormState(makeBlankForm());
+    setIsFormOpen(true);
+  };
+
+  const openEditModal = (program: AdminProgramRow) => {
+    setFormError(null);
+    setFormMode("edit");
+    setFormState({
+      ...program,
+      features: [...program.features],
+      syllabus: program.syllabus.map((m) => ({ ...m })),
+      instructorIds: [...program.instructorIds],
+    });
+    setIsFormOpen(true);
+  };
+
+  const handleSubjectSelect = (val: string) => {
+    if (!val || val === "none") {
+      setFormState((prev) => ({
+        ...prev,
+        subjectId: "",
+        subject: "General",
+      }));
+      return;
+    }
+    const byId = (dbSubjects || []).find((s) => s._id === val);
+    if (byId) {
+      const sName = byId.name || byId.title || "General";
+      setFormState((prev) => ({
+        ...prev,
+        subjectId: byId._id,
+        subject: sName,
+      }));
+    } else {
+      const byName = (dbSubjects || []).find(
+        (s) => (s.name || s.title || "").toLowerCase() === val.toLowerCase()
+      );
+      setFormState((prev) => ({
+        ...prev,
+        subjectId: byName?._id || "",
+        subject: val,
+      }));
+    }
+  };
+
+  const toggleInstructor = (tutorId: string) => {
+    setFormState((prev) => {
+      const exists = prev.instructorIds.includes(tutorId);
+      return {
+        ...prev,
+        instructorIds: exists
+          ? prev.instructorIds.filter((id) => id !== tutorId)
+          : [...prev.instructorIds, tutorId],
+      };
+    });
+  };
+
+  const handleSaveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!createForm.name.trim()) {
+    if (!formState.name.trim()) {
       setFormError("Program title is required.");
       return;
     }
 
     setFormError(null);
-    const numericFee = parsePriceNumber(createForm.price);
+    const numericFee = parsePriceNumber(formState.price);
+    const cleanedFeatures = formState.features.map((f) => f.trim()).filter(Boolean);
+    const cleanedSyllabus = formState.syllabus
+      .filter((m) => m.title.trim() || m.description.trim())
+      .map((m, idx) => ({
+        moduleNumber: idx + 1,
+        title: m.title.trim() || `Module ${idx + 1}`,
+        desc: m.description.trim(),
+        description: m.description.trim(),
+        hours: m.hours ? Number(m.hours) : undefined,
+        topics: m.topicsText
+          .split("\n")
+          .map((t) => t.trim())
+          .filter(Boolean),
+      }));
+
+    const overviewText =
+      formState.overview.trim() ||
+      formState.promise.trim() ||
+      `Personalized ${formState.subject} pathway tailored to student pace and curriculum.`;
+
+    const payload = {
+      title: formState.name.trim(),
+      headline: formState.headline.trim(),
+      subject: formState.subjectId ? formState.subject : formState.subject || "General",
+      subjectId: formState.subjectId || "",
+      subjectIds: formState.subjectId ? [formState.subjectId] : [],
+      curriculum: formState.subject,
+      category: formState.subject,
+      gradeLevel: formState.grades,
+      level: formState.grades,
+      format: formState.format,
+      duration: formState.duration.trim() || "60 min",
+      lessonsCount: Number(formState.lessonsCount) || 8,
+      scheduleOptions:
+        formState.scheduleOptions.trim() || "Flexible weekday & weekend slots",
+      iconName: formState.iconName || "BookOpen",
+      description: formState.promise.trim() || overviewText,
+      overview: overviewText,
+      features: cleanedFeatures,
+      syllabus: cleanedSyllabus,
+      instructorIds: formState.instructorIds,
+      tuitionFee: numericFee,
+      price: numericFee,
+      priceText: formState.price.trim() || `$${numericFee}/month`,
+      thumbnail: formState.thumbnail,
+      status:
+        formState.state === "Published"
+          ? ("active" as const)
+          : formState.state === "Draft"
+          ? ("draft" as const)
+          : ("archived" as const),
+      isActive: formState.state === "Published",
+    };
 
     try {
-      await createMutation.mutateAsync({
-        title: createForm.name.trim(),
-        subject: createForm.subject,
-        curriculum: createForm.subject,
-        category: createForm.subject,
-        gradeLevel: createForm.grades,
-        level: createForm.grades,
-        format: createForm.format,
-        description:
-          createForm.promise.trim() ||
-          `Personalized ${createForm.subject} pathway tailored to student pace and curriculum.`,
-        tuitionFee: numericFee,
-        price: numericFee,
-        priceText: createForm.price.trim() || `$${numericFee}/month`,
-        thumbnail: createForm.thumbnail,
-        status: createForm.state === "Published" ? "active" : "draft",
-        isActive: createForm.state === "Published",
-      });
-
-      showNotice(`Program "${createForm.name}" saved to database!`);
-      setIsCreateOpen(false);
-      setCreateForm({
-        name: "",
-        subject: subjectOptions[0] || "Mathematics",
-        grades: "7-9",
-        format: "One-to-one",
-        price: "$240/month",
-        promise: "",
-        state: "Published",
-        thumbnail: "",
-      });
+      if (formMode === "edit" && formState.id) {
+        await updateMutation.mutateAsync({
+          id: formState.id,
+          payload,
+        });
+        showNotice(`Program "${formState.name}" updated!`);
+      } else {
+        await createMutation.mutateAsync(payload);
+        showNotice(`Program "${formState.name}" created!`);
+      }
+      setIsFormOpen(false);
     } catch (err: any) {
-      setFormError(err.message || "Failed to create program. Please try again.");
+      setFormError(err.message || "Failed to save program.");
     }
   };
 
-  // --- CRUD: UPDATE ---
-  const handleEditSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingProgram) return;
-
-    setFormError(null);
-    const numericFee = parsePriceNumber(editingProgram.price);
-
-    try {
-      await updateMutation.mutateAsync({
-        id: editingProgram.id,
-        payload: {
-          title: editingProgram.name.trim(),
-          subject: editingProgram.subject,
-          curriculum: editingProgram.subject,
-          category: editingProgram.subject,
-          gradeLevel: editingProgram.grades,
-          level: editingProgram.grades,
-          format: editingProgram.format,
-          description: editingProgram.promise.trim(),
-          tuitionFee: numericFee,
-          price: numericFee,
-          priceText: editingProgram.price.trim() || `$${numericFee}/month`,
-          thumbnail: editingProgram.thumbnail,
-          status:
-            editingProgram.state === "Published"
-              ? "active"
-              : editingProgram.state === "Draft"
-              ? "draft"
-              : "archived",
-          isActive: editingProgram.state === "Published",
-        },
-      });
-
-      showNotice(`Program "${editingProgram.name}" updated in database!`);
-      setIsEditOpen(false);
-      setEditingProgram(null);
-    } catch (err: any) {
-      setFormError(err.message || "Failed to update program. Please try again.");
-    }
-  };
-
-  // --- CRUD: DELETE ---
   const handleDeleteConfirm = async () => {
     if (!deletingProgram) return;
-
     try {
       await deleteMutation.mutateAsync(deletingProgram.id);
-      showNotice(`Program "${deletingProgram.name}" deleted from database.`);
-      setIsDeleteOpen(false);
+      showNotice(`Program "${deletingProgram.name}" deleted.`);
       setDeletingProgram(null);
     } catch (err: any) {
       alert("Failed to delete program: " + (err.message || "Unknown error"));
@@ -285,6 +474,20 @@ export default function AdminProgramsPage() {
     Boolean(searchQuery.trim()) || selectedTab !== "all" || subjectFilter !== "all";
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
+  const subjectSelectOptions = useMemo(() => {
+    const dbOpts = (dbSubjects || []).map((s) => ({
+      value: s._id,
+      label: `${s.name || s.title} (${s.code})`,
+    }));
+    const fallbackOpts = BASE_SUBJECT_OPTIONS.filter(
+      (name) =>
+        !(dbSubjects || []).some(
+          (s) => (s.name || s.title || "").toLowerCase() === name.toLowerCase()
+        )
+    ).map((name) => ({ value: name, label: name }));
+    return [{ value: "none", label: "None" }, ...dbOpts, ...fallbackOpts];
+  }, [dbSubjects]);
+
   return (
     <div className="space-y-6 sm:space-y-8 pb-12 font-sans">
       {/* Toast Notice */}
@@ -295,26 +498,28 @@ export default function AdminProgramsPage() {
         </div>
       )}
 
-      {/* Clean Single-Line Header */}
+      {/* Header */}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-          Programs
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+            Programs
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Manage full program detail pages, curriculum modules, connected subjects, and course mentors.
+          </p>
+        </div>
 
         <button
           type="button"
-          onClick={() => {
-            setFormError(null);
-            setIsCreateOpen(true);
-          }}
-          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+          onClick={openCreateModal}
+          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Program</span>
         </button>
       </div>
 
-      {/* 3 Stat Cards */}
+      {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
@@ -336,7 +541,7 @@ export default function AdminProgramsPage() {
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Subjects Covered
+            Connected Subjects
           </span>
           <div className="text-2xl font-black text-[#0B1E2B] font-display">
             {new Set(programs.map((p) => p.subject)).size}
@@ -386,10 +591,10 @@ export default function AdminProgramsPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program &amp; Visual</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subject</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program &amp; Outline</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Connected Subject</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Mentors</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Grades</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Format</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Pricing</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Status</TableHead>
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
@@ -402,34 +607,18 @@ export default function AdminProgramsPage() {
                     <TableCell className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <Skeleton className="w-14 h-10 rounded-xl shrink-0" />
-                        <div className="space-y-1.5 min-w-0">
+                        <div className="space-y-1.5">
                           <Skeleton className="h-4 w-44" />
                           <Skeleton className="h-3 w-32" />
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-6 w-20 rounded-md" />
-                    </TableCell>
-                    <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-4 w-12" />
-                    </TableCell>
-                    <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-4 w-20" />
-                    </TableCell>
-                    <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-4 w-16" />
-                    </TableCell>
-                    <TableCell className="py-3.5 px-4">
-                      <Skeleton className="h-5 w-20 rounded-full" />
-                    </TableCell>
-                    <TableCell className="py-3.5 px-4 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Skeleton className="h-7 w-7 rounded-lg" />
-                        <Skeleton className="h-7 w-7 rounded-lg" />
-                        <Skeleton className="h-7 w-7 rounded-lg" />
-                      </div>
-                    </TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-6 w-24 rounded-md" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+                    <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-20 ml-auto rounded-lg" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredPrograms.length === 0 ? (
@@ -439,7 +628,7 @@ export default function AdminProgramsPage() {
                       <BookOpen className="w-8 h-8 text-slate-300" />
                       <p className="text-sm font-bold text-slate-700">No programs found</p>
                       <p className="text-xs text-slate-400">
-                        Click &quot;Create New Program&quot; above to add your first program pathway to the database.
+                        Click &quot;Add Program&quot; above to create your first program pathway.
                       </p>
                     </div>
                   </TableCell>
@@ -447,7 +636,6 @@ export default function AdminProgramsPage() {
               ) : (
                 pagination.pageItems.map((program) => (
                   <TableRow key={program.id} className="hover:bg-slate-50/60 transition-colors">
-                    {/* Program Cover & Name */}
                     <TableCell className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-14 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 relative">
@@ -459,45 +647,50 @@ export default function AdminProgramsPage() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-slate-400 bg-emerald-50 text-[10px] font-bold">
+                            <div className="w-full h-full flex items-center justify-center text-[#0A5C4C] bg-emerald-50 text-[10px] font-bold">
                               SRS
                             </div>
                           )}
                         </div>
                         <div className="min-w-0 max-w-xs">
-                          <div className="font-bold text-slate-900 text-sm truncate">
+                          <Link
+                            href={`/programs/${program.slug || program.id}`}
+                            target="_blank"
+                            className="font-bold text-slate-900 hover:text-[#0A5C4C] text-sm truncate block"
+                          >
                             {program.name}
-                          </div>
+                          </Link>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            {program.delivery}
+                            {program.delivery} · {program.syllabus.length} modules
                           </div>
                         </div>
                       </div>
                     </TableCell>
 
-                    {/* Subject */}
                     <TableCell className="py-3.5 px-4">
-                      <Badge variant="outline" className="font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200/60 text-[11px]">
+                      <Badge
+                        variant="outline"
+                        className="font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200/60 text-[11px]"
+                      >
                         {program.subject}
                       </Badge>
                     </TableCell>
 
-                    {/* Grades */}
+                    <TableCell className="py-3.5 px-4">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
+                        <Users className="w-3.5 h-3.5 text-slate-400" />
+                        <span>{program.mentorsCount}</span>
+                      </span>
+                    </TableCell>
+
                     <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
                       {program.grades}
                     </TableCell>
 
-                    {/* Format */}
-                    <TableCell className="py-3.5 px-4 text-slate-600">
-                      {program.format}
-                    </TableCell>
-
-                    {/* Price */}
                     <TableCell className="py-3.5 px-4 font-bold text-slate-900">
                       {program.price}
                     </TableCell>
 
-                    {/* State */}
                     <TableCell className="py-3.5 px-4">
                       <Badge
                         variant="outline"
@@ -516,38 +709,35 @@ export default function AdminProgramsPage() {
                       </Badge>
                     </TableCell>
 
-                    {/* Actions */}
                     <TableCell className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/programs/${program.slug || program.id}`}
+                          target="_blank"
+                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-[#0A5C4C] transition-colors"
+                          title="Open Public Detail Page"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </Link>
                         <button
                           type="button"
-                          onClick={() => {
-                            setViewingProgram(program);
-                            setIsViewOpen(true);
-                          }}
+                          onClick={() => setViewingProgram(program)}
                           className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer"
-                          title="View Details"
+                          title="Quick Summary"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setFormError(null);
-                            setEditingProgram(program);
-                            setIsEditOpen(true);
-                          }}
+                          onClick={() => openEditModal(program)}
                           className="p-1.5 hover:bg-emerald-50 rounded-lg text-emerald-700 transition-colors cursor-pointer"
-                          title="Edit Program"
+                          title="Edit Full Program Details"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            setDeletingProgram(program);
-                            setIsDeleteOpen(true);
-                          }}
+                          onClick={() => setDeletingProgram(program)}
                           className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 transition-colors cursor-pointer"
                           title="Delete Program"
                         >
@@ -572,27 +762,27 @@ export default function AdminProgramsPage() {
         />
       </div>
 
-      {/* --- CREATE PROGRAM MODAL --- */}
-      {isCreateOpen && (
+      {/* --- CREATE / EDIT FULL PROGRAM DETAIL MODAL --- */}
+      {isFormOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8">
+          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8 max-h-[92vh] overflow-y-auto">
             <button
               type="button"
-              onClick={() => setIsCreateOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-full cursor-pointer"
+              onClick={() => setIsFormOpen(false)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1.5 rounded-full cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="mb-5">
+            <div className="mb-5 pr-8">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] font-mono">
-                Curriculum Builder
+                {formMode === "edit" ? "Manage Program Detail Page" : "Curriculum Builder"}
               </span>
-              <h2 className="text-xl font-black text-[#0B1E2B] font-display mt-0.5">
-                Create New Program Pathway
+              <h2 className="text-xl sm:text-2xl font-black text-[#0B1E2B] font-display mt-0.5">
+                {formMode === "edit" ? `Edit ${formState.name}` : "Create New Program"}
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Upload course cover visual, define outcomes, and publish directly to the client-side Programs page.
+                Every field below controls what learners see on the public program detail page (overview, summary sidebar, outcomes, curriculum breakdown, and mentors).
               </p>
             </div>
 
@@ -602,302 +792,463 @@ export default function AdminProgramsPage() {
               </div>
             )}
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
-              <ImageUploadField
-                label="Course Cover Visual / Thumbnail"
-                value={createForm.thumbnail}
-                onChange={(url) => setCreateForm({ ...createForm, thumbnail: url })}
-                folder="programs"
-                aspectRatio="banner"
-                helperText="Upload 16:9 banner or cover photo. Stored in /uploads/programs."
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Program Title <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={createForm.name}
-                    onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                    placeholder="e.g. AP Biology Mastery & Lab Skills"
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-                  />
+            <form onSubmit={handleSaveSubmit} className="space-y-6 text-xs">
+              {/* 1. Visual & Core Identity */}
+              <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
+                <div className="font-extrabold text-slate-800 uppercase tracking-wider text-[11px] font-mono">
+                  1. Program Identity &amp; Connected Subject
                 </div>
 
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Subject Field
-                  </label>
-                  <FormSelect
-                    value={createForm.subject}
-                    onChange={(val) => setCreateForm({ ...createForm, subject: val })}
-                    options={subjectOptions.map((s) => ({ value: s, label: s }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Grade Range
-                  </label>
-                  <FormSelect
-                    value={createForm.grades}
-                    onChange={(val) => setCreateForm({ ...createForm, grades: val })}
-                    options={GRADE_OPTIONS.map((g) => ({ value: g, label: g }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Delivery Format
-                  </label>
-                  <FormSelect
-                    value={createForm.format}
-                    onChange={(val) => setCreateForm({ ...createForm, format: val })}
-                    options={FORMAT_OPTIONS.map((f) => ({ value: f, label: f }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Tuition Fee
-                  </label>
-                  <input
-                    type="text"
-                    value={createForm.price}
-                    onChange={(e) => setCreateForm({ ...createForm, price: e.target.value })}
-                    placeholder="$240/month"
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Core Educational Promise / Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={createForm.promise}
-                  onChange={(e) => setCreateForm({ ...createForm, promise: e.target.value })}
-                  placeholder="Describe student learning outcomes and how mentors conduct 1-on-1 or group workshops..."
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
+                <ImageUploadField
+                  label="Course Cover Banner / Thumbnail"
+                  value={formState.thumbnail}
+                  onChange={(url) => setFormState({ ...formState, thumbnail: url })}
+                  folder="programs"
+                  aspectRatio="banner"
+                  helperText="16:9 banner displayed at top of program detail page."
                 />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="sm:col-span-2">
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Program Title <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formState.name}
+                      onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                      placeholder="e.g. Database Systems"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Subtitle / Headline (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={formState.headline}
+                      onChange={(e) => setFormState({ ...formState, headline: e.target.value })}
+                      placeholder="e.g. Relational modeling, SQL queries, indexing, and real-world schema design"
+                      className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Connected Subject
+                    </label>
+                    <FormSelect
+                      value={
+                        formState.subjectId
+                          ? formState.subjectId
+                          : formState.subject && formState.subject !== "General"
+                          ? formState.subject
+                          : "none"
+                      }
+                      onChange={handleSubjectSelect}
+                      options={
+                        subjectSelectOptions.some(
+                          (o) =>
+                            o.value ===
+                            (formState.subjectId ||
+                              (formState.subject !== "General"
+                                ? formState.subject
+                                : "none"))
+                        )
+                          ? subjectSelectOptions
+                          : [
+                              subjectSelectOptions[0],
+                              {
+                                value: formState.subjectId || formState.subject,
+                                label: formState.subject,
+                              },
+                              ...subjectSelectOptions.slice(1),
+                            ]
+                      }
+                      className="bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Grade / Learner Level
+                    </label>
+                    <FormSelect
+                      value={formState.grades}
+                      onChange={(val) => setFormState({ ...formState, grades: val })}
+                      options={Array.from(new Set([formState.grades, ...GRADE_OPTIONS])).map(
+                        (g) => ({ value: g, label: g })
+                      )}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Badge Icon
+                    </label>
+                    <FormSelect
+                      value={formState.iconName}
+                      onChange={(val) => setFormState({ ...formState, iconName: val })}
+                      options={ICON_OPTIONS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Publication Status
+                    </label>
+                    <FormSelect
+                      value={formState.state}
+                      onChange={(val) =>
+                        setFormState({
+                          ...formState,
+                          state: val as "Published" | "Draft" | "Archived",
+                        })
+                      }
+                      options={[
+                        { value: "Published", label: "Published (Live on Website)" },
+                        { value: "Draft", label: "Draft (Hidden)" },
+                        { value: "Archived", label: "Archived" },
+                      ]}
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Publication Status
-                </label>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="state"
-                      value="Published"
-                      checked={createForm.state === "Published"}
-                      onChange={() => setCreateForm({ ...createForm, state: "Published" })}
-                      className="accent-[#0A5C4C]"
-                    />
-                    Published (Active in Catalog)
-                  </label>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="state"
-                      value="Draft"
-                      checked={createForm.state === "Draft"}
-                      onChange={() => setCreateForm({ ...createForm, state: "Draft" })}
-                      className="accent-[#0A5C4C]"
-                    />
-                    Draft (Internal review)
-                  </label>
+              {/* 2. Course Summary Sidebar Details */}
+              <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
+                <div className="font-extrabold text-slate-800 uppercase tracking-wider text-[11px] font-mono">
+                  2. Course Tuition &amp; Summary Sidebar
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Course Price
+                    </label>
+                    <input
+                      type="text"
+                      value={formState.price}
+                      onChange={(e) => setFormState({ ...formState, price: e.target.value })}
+                      placeholder="$240/month"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Session Duration
+                    </label>
+                    <input
+                      type="text"
+                      value={formState.duration}
+                      onChange={(e) => setFormState({ ...formState, duration: e.target.value })}
+                      placeholder="60 min"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Lessons / Package
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={formState.lessonsCount}
+                      onChange={(e) =>
+                        setFormState({ ...formState, lessonsCount: Number(e.target.value) })
+                      }
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Delivery Format
+                    </label>
+                    <FormSelect
+                      value={formState.format}
+                      onChange={(val) => setFormState({ ...formState, format: val })}
+                      options={Array.from(new Set([formState.format, ...FORMAT_OPTIONS])).map(
+                        (f) => ({ value: f, label: f })
+                      )}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Time &amp; Schedule Options
+                    </label>
+                    <input
+                      type="text"
+                      value={formState.scheduleOptions}
+                      onChange={(e) =>
+                        setFormState({ ...formState, scheduleOptions: e.target.value })
+                      }
+                      placeholder="Flexible weekday & weekend slots"
+                      className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Overview & What Students Will Master */}
+              <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
+                <div className="font-extrabold text-slate-800 uppercase tracking-wider text-[11px] font-mono">
+                  3. Overview &amp; Learning Outcomes (&quot;What students will master&quot;)
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Short Card Summary (Catalog Card)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={formState.promise}
+                    onChange={(e) => setFormState({ ...formState, promise: e.target.value })}
+                    placeholder="Concise 1–2 sentence summary shown on program cards..."
+                    className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Full Detail Page Overview
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={formState.overview}
+                    onChange={(e) => setFormState({ ...formState, overview: e.target.value })}
+                    placeholder="Detailed paragraph shown at the top of the Program Detail page..."
+                    className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="font-bold text-slate-700">
+                      What Students Will Master (Checkpoints)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormState({
+                          ...formState,
+                          features: [...formState.features, ""],
+                        })
+                      }
+                      className="text-[11px] font-bold text-[#0A5C4C] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Checkpoint</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {formState.features.map((feat, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={feat}
+                          onChange={(e) => {
+                            const next = [...formState.features];
+                            next[idx] = e.target.value;
+                            setFormState({ ...formState, features: next });
+                          }}
+                          placeholder={`Outcome #${idx + 1}`}
+                          className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormState({
+                              ...formState,
+                              features: formState.features.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer"
+                          title="Remove outcome"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Curriculum Breakdown (Syllabus Modules) */}
+              <div className="space-y-3 p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 font-extrabold text-slate-800 uppercase tracking-wider text-[11px] font-mono">
+                    <Layers className="w-3.5 h-3.5 text-[#0A5C4C]" />
+                    <span>4. Curriculum Breakdown (Modules &amp; Topics)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormState({
+                        ...formState,
+                        syllabus: [
+                          ...formState.syllabus,
+                          {
+                            title: `Module ${formState.syllabus.length + 1}`,
+                            description: "",
+                            hours: 4,
+                            topicsText: "",
+                          },
+                        ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EAF5F2] text-[#0A5C4C] font-bold text-[11px] hover:bg-[#d8ede7] cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Module</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {formState.syllabus.map((mod, idx) => (
+                    <div
+                      key={idx}
+                      className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-extrabold text-[#0A5C4C] font-mono">
+                          UNIT {idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormState({
+                              ...formState,
+                              syllabus: formState.syllabus.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer"
+                          title="Delete module"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <div className="sm:col-span-3">
+                          <label className="text-[11px] font-bold text-slate-600 block mb-0.5">
+                            Module Title
+                          </label>
+                          <input
+                            type="text"
+                            value={mod.title}
+                            onChange={(e) => {
+                              const next = [...formState.syllabus];
+                              next[idx] = { ...next[idx], title: e.target.value };
+                              setFormState({ ...formState, syllabus: next });
+                            }}
+                            placeholder="e.g. Relational Algebra & SQL Foundations"
+                            className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-600 block mb-0.5">
+                            Est. Hours
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={mod.hours ?? ""}
+                            onChange={(e) => {
+                              const next = [...formState.syllabus];
+                              next[idx] = {
+                                ...next[idx],
+                                hours: e.target.value ? Number(e.target.value) : undefined,
+                              };
+                              setFormState({ ...formState, syllabus: next });
+                            }}
+                            placeholder="4"
+                            className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600 block mb-0.5">
+                          Module Summary
+                        </label>
+                        <input
+                          type="text"
+                          value={mod.description}
+                          onChange={(e) => {
+                            const next = [...formState.syllabus];
+                            next[idx] = { ...next[idx], description: e.target.value };
+                            setFormState({ ...formState, syllabus: next });
+                          }}
+                          placeholder="Short description shown when accordion expands..."
+                          className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-600 block mb-0.5">
+                          Bullet Topics (one per line)
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={mod.topicsText}
+                          onChange={(e) => {
+                            const next = [...formState.syllabus];
+                            next[idx] = { ...next[idx], topicsText: e.target.value };
+                            setFormState({ ...formState, syllabus: next });
+                          }}
+                          placeholder={"ER diagrams & normalization\nJOIN queries & indexing"}
+                          className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 5. Connected Course Mentors Dropdown (Default: None) */}
+              <div className="space-y-2 p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
+                <label className="font-extrabold text-slate-800 uppercase tracking-wider text-[11px] font-mono block">
+                  5. Connected Course Mentors
+                </label>
+                <MultiFormSelect
+                  values={formState.instructorIds}
+                  onChange={(nextIds) =>
+                    setFormState({ ...formState, instructorIds: nextIds })
+                  }
+                  noneLabel="None"
+                  className="bg-white"
+                  options={(dbTutors || []).map((tutor) => ({
+                    value: tutor._id,
+                    label: tutor.name,
+                    description: tutor.subject || tutor.title || "Instructor",
+                  }))}
+                />
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                  onClick={() => setIsFormOpen(false)}
+                  className="px-4 py-2.5 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+                  className="px-5 py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Create Program</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* --- EDIT PROGRAM MODAL --- */}
-      {isEditOpen && editingProgram && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8">
-            <button
-              type="button"
-              onClick={() => setIsEditOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-full cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="mb-5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] font-mono">
-                Update Course Pathway
-              </span>
-              <h2 className="text-xl font-black text-[#0B1E2B] font-display mt-0.5">
-                Edit {editingProgram.name}
-              </h2>
-            </div>
-
-            {formError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleEditSubmit} className="space-y-4">
-              <ImageUploadField
-                label="Course Cover Visual / Thumbnail"
-                value={editingProgram.thumbnail || ""}
-                onChange={(url) => setEditingProgram({ ...editingProgram, thumbnail: url })}
-                folder="programs"
-                aspectRatio="banner"
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Program Title
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingProgram.name}
-                    onChange={(e) => setEditingProgram({ ...editingProgram, name: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Subject Field
-                  </label>
-                  <FormSelect
-                    value={editingProgram.subject}
-                    onChange={(val) => setEditingProgram({ ...editingProgram, subject: val })}
-                    options={Array.from(new Set([editingProgram.subject, ...subjectOptions])).map(
-                      (s) => ({ value: s, label: s })
-                    )}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Grade Range
-                  </label>
-                  <FormSelect
-                    value={editingProgram.grades}
-                    onChange={(val) => setEditingProgram({ ...editingProgram, grades: val })}
-                    options={Array.from(new Set([editingProgram.grades, ...GRADE_OPTIONS])).map(
-                      (g) => ({ value: g, label: g })
-                    )}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Delivery Format
-                  </label>
-                  <FormSelect
-                    value={editingProgram.format}
-                    onChange={(val) => setEditingProgram({ ...editingProgram, format: val })}
-                    options={Array.from(new Set([editingProgram.format, ...FORMAT_OPTIONS])).map(
-                      (f) => ({ value: f, label: f })
-                    )}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Tuition Fee
-                  </label>
-                  <input
-                    type="text"
-                    value={editingProgram.price}
-                    onChange={(e) => setEditingProgram({ ...editingProgram, price: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Learning Promise &amp; Outcomes
-                </label>
-                <textarea
-                  rows={3}
-                  value={editingProgram.promise}
-                  onChange={(e) => setEditingProgram({ ...editingProgram, promise: e.target.value })}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Publication State
-                </label>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="edit-state"
-                      value="Published"
-                      checked={editingProgram.state === "Published"}
-                      onChange={() => setEditingProgram({ ...editingProgram, state: "Published" })}
-                      className="accent-[#0A5C4C]"
-                    />
-                    Published
-                  </label>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="edit-state"
-                      value="Draft"
-                      checked={editingProgram.state === "Draft"}
-                      onChange={() => setEditingProgram({ ...editingProgram, state: "Draft" })}
-                      className="accent-[#0A5C4C]"
-                    />
-                    Draft
-                  </label>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsEditOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
-                >
-                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Program</span>
+                  <span>{formMode === "edit" ? "Save Program Details" : "Create Program"}</span>
                 </button>
               </div>
             </form>
@@ -906,12 +1257,12 @@ export default function AdminProgramsPage() {
       )}
 
       {/* --- VIEW DETAILS MODAL --- */}
-      {isViewOpen && viewingProgram && (
+      {viewingProgram && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 max-h-[88vh] overflow-y-auto">
             <button
               type="button"
-              onClick={() => setIsViewOpen(false)}
+              onClick={() => setViewingProgram(null)}
               className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-full cursor-pointer"
             >
               <X className="w-5 h-5" />
@@ -928,26 +1279,38 @@ export default function AdminProgramsPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="font-semibold text-xs text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                 {viewingProgram.subject}
               </span>
               <span className="font-semibold text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded">
                 {viewingProgram.grades}
               </span>
+              <span className="font-semibold text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded">
+                {viewingProgram.syllabus.length} modules · {viewingProgram.mentorsCount} mentors
+              </span>
             </div>
 
             <h3 className="text-lg font-black text-[#0B1E2B] font-display">
               {viewingProgram.name}
             </h3>
+            {viewingProgram.headline && (
+              <p className="text-xs font-semibold text-[#0A5C4C] mt-0.5">
+                {viewingProgram.headline}
+              </p>
+            )}
             <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              {viewingProgram.promise}
+              {viewingProgram.overview || viewingProgram.promise}
             </p>
 
             <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs">
               <div className="flex justify-between text-slate-600">
                 <span className="font-semibold text-slate-500">Delivery:</span>
                 <span>{viewingProgram.delivery}</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span className="font-semibold text-slate-500">Schedule:</span>
+                <span>{viewingProgram.scheduleOptions}</span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span className="font-semibold text-slate-500">Tuition:</span>
@@ -961,23 +1324,36 @@ export default function AdminProgramsPage() {
                 target="_blank"
                 className="text-xs font-bold text-[#0A5C4C] hover:underline inline-flex items-center gap-1"
               >
-                <span>Open client page</span>
+                <span>Open client detail page</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </Link>
-              <button
-                type="button"
-                onClick={() => setIsViewOpen(false)}
-                className="px-5 py-2 bg-[#0A5C4C] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
-              >
-                Close
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingProgram;
+                    setViewingProgram(null);
+                    openEditModal(target);
+                  }}
+                  className="px-4 py-2 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                >
+                  Edit Details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingProgram(null)}
+                  className="px-5 py-2 bg-[#0A5C4C] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
       {/* --- DELETE CONFIRMATION MODAL --- */}
-      {isDeleteOpen && deletingProgram && (
+      {deletingProgram && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 border border-slate-200 shadow-2xl text-center animate-in fade-in zoom-in-95">
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
@@ -985,13 +1361,14 @@ export default function AdminProgramsPage() {
             </div>
             <h3 className="text-base font-bold text-slate-900">Delete Program</h3>
             <p className="text-xs text-slate-500 mt-1">
-              Are you sure you want to delete <strong className="text-slate-800">{deletingProgram.name}</strong>? This will permanently remove the course pathway from MongoDB and the public catalog.
+              Are you sure you want to delete{" "}
+              <strong className="text-slate-800">{deletingProgram.name}</strong>? This removes the course pathway from MongoDB and unlinks connected subjects and instructors.
             </p>
 
             <div className="flex items-center justify-center gap-3 mt-6">
               <button
                 type="button"
-                onClick={() => setIsDeleteOpen(false)}
+                onClick={() => setDeletingProgram(null)}
                 className="px-4 py-2 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 Cancel

@@ -107,7 +107,7 @@ export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
       <div className="px-6 pb-6 pt-2">
         <Link
           href={`/tutors/${tutorId}`}
-          className="w-full py-3.5 rounded-full bg-[#0B1E2B] hover:bg-[#0A5C4C] text-white text-sm font-bold transition-all flex items-center justify-center gap-2 group/btn shadow-xs hover:shadow"
+          className="w-full py-3.5 rounded-full bg-[#0B1E2B] dark:bg-[#0A5C4C] hover:bg-[#0A5C4C] dark:hover:bg-[#0B6B58] text-white text-sm font-bold transition-all flex items-center justify-center gap-2 group/btn shadow-xs hover:shadow"
         >
           <span>Meet {firstName}</span>
           <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />

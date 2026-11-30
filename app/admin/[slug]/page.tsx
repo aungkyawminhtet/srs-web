@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Clock, ShieldCheck } from "lucide-react";
 
 export default async function AdminSectionPage({
   params,

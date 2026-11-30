@@ -32,6 +32,8 @@ export function useCreateProgramMutation() {
     mutationFn: (payload: ProgramPayload) => createProgram(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       broadcastDbSync("programs");
     },
   });
@@ -45,6 +47,8 @@ export function useUpdateProgramMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       broadcastDbSync("programs");
     },
   });
@@ -56,6 +60,8 @@ export function useDeleteProgramMutation() {
     mutationFn: (id: string) => deleteProgram(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       broadcastDbSync("programs");
     },
   });

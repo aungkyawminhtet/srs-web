@@ -75,35 +75,11 @@ export const authOptions: NextAuthOptions = {
           console.warn("[NextAuth] Backend unreachable, checking demo accounts:", err);
         }
 
-        // If backend server responded (e.g. wrong password or unregistered email), reject immediately
         if (serverReachable) {
           throw new Error(serverErrorMsg);
         }
 
-        // Offline-only fallback for local development when backend is down
-        if (email.includes("admin")) {
-          return {
-            id: "USR-ADMIN",
-            name: "Jamie Lee",
-            email,
-            role: "admin",
-            image: "",
-            accessToken: "mock-token-admin",
-          };
-        }
-
-        if (email.includes("instructor") || email.includes("chen") || email.includes("rivera")) {
-          return {
-            id: "INS-101",
-            name: "Lin Chen",
-            email,
-            role: "instructor",
-            image: "",
-            accessToken: "mock-token-instructor",
-          };
-        }
-
-        throw new Error(serverErrorMsg);
+        throw new Error("Authentication server is unreachable. Please try again.");
       },
     }),
   ],

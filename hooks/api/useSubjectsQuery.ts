@@ -32,6 +32,7 @@ export function useCreateSubjectMutation() {
     mutationFn: (payload: SubjectPayload) => createSubject(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
       broadcastDbSync("subjects");
     },
   });
@@ -45,6 +46,7 @@ export function useUpdateSubjectMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
       broadcastDbSync("subjects");
     },
   });
@@ -56,6 +58,8 @@ export function useDeleteSubjectMutation() {
     mutationFn: (id: string) => deleteSubject(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       broadcastDbSync("subjects");
     },
   });

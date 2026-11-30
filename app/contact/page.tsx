@@ -11,7 +11,7 @@ import {
   MessageSquare,
   User,
   Globe2,
-  Sparkles,
+  Award,
   HelpCircle,
   KeyRound
 } from "lucide-react";
@@ -130,7 +130,7 @@ export default function ContactPage() {
               <div className="bg-white rounded-3xl p-7 border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between">
                 <div>
                   <div className="w-10 h-10 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center mb-4">
-                    <Sparkles className="w-5 h-5" />
+                    <Award className="w-5 h-5" />
                   </div>
                   <h3 className="text-xl font-bold text-slate-900 mb-2 font-display">
                     New to Fun and Learn?

@@ -61,7 +61,7 @@ export function ResourcesSection() {
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-black/5 flex items-center justify-between">
+              <div className="pt-4 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800 group-hover:text-[#0A5C4C] transition-colors">
                   Read article
                 </span>

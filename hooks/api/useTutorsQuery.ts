@@ -32,6 +32,8 @@ export function useCreateTutorMutation() {
     mutationFn: (payload: TutorPayload) => createTutor(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
       broadcastDbSync("tutors");
     },
   });
@@ -45,6 +47,8 @@ export function useUpdateTutorMutation() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
       broadcastDbSync("tutors");
     },
   });
@@ -56,6 +60,8 @@ export function useDeleteTutorMutation() {
     mutationFn: (id: string) => deleteTutor(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
       broadcastDbSync("tutors");
     },
   });

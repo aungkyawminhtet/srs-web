@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Star, Sparkles, BookOpen, Clock, ShieldCheck, HeartHandshake } from "lucide-react";
+import { ArrowRight, CheckCircle2, Star, Award, BookOpen, Clock, ShieldCheck, HeartHandshake } from "lucide-react";
 
 export function Hero() {
   return (
@@ -13,7 +13,7 @@ export function Hero() {
           <div className="lg:col-span-7 flex flex-col items-start text-left z-10">
             {/* Eyebrow badge */}
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF5F2] border border-[#CDEAE2] text-[#0B6B58] text-xs font-bold tracking-wider uppercase mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Award className="w-3.5 h-3.5" />
               <span>One-on-One Tutoring • Elementary, Middle & High School</span>
             </div>
 
@@ -124,31 +124,37 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Bottom Mint Support Strip */}
-      <div className="mt-16 bg-[#E8F4F0] border-y border-[#D1E7E0] py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 md:gap-8 text-xs sm:text-sm font-semibold text-[#0B5C4C]">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#0B6B58]" />
-              <span>Support for every learning purpose</span>
+      {/* Bottom Mint Support Strip (Seamless Marquee) */}
+      <div className="marquee-container mt-16 bg-[#E8F4F0] border-y border-[#D1E7E0] py-4 overflow-hidden select-none">
+        <div className="animate-marquee text-xs sm:text-sm font-semibold text-[#0B5C4C]">
+          {[0, 1].map((dupIdx) => (
+            <div
+              key={dupIdx}
+              aria-hidden={dupIdx === 1}
+              className="flex items-center shrink-0 gap-10 md:gap-14 pr-10 md:pr-14 whitespace-nowrap"
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#0B6B58] shrink-0" />
+                <span>Support for every learning purpose</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[#0B6B58] shrink-0" />
+                <span>A-Z School Curriculum Alignment</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#0B6B58] shrink-0" />
+                <span>Context-driven problem solving</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#0B6B58] shrink-0" />
+                <span>No long-term locked contracts</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <HeartHandshake className="w-4 h-4 text-[#0B6B58] shrink-0" />
+                <span>Flexible cohort &amp; 1:1 study hours</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#0B6B58]" />
-              <span>A-Z School Curriculum Alignment</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#0B6B58]" />
-              <span>Context-driven problem solving</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#0B6B58]" />
-              <span>No long-term locked contracts</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <HeartHandshake className="w-4 h-4 text-[#0B6B58]" />
-              <span>Flexible cohort & 1:1 study hours</span>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </section>

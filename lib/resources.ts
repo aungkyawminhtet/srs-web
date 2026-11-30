@@ -43,8 +43,8 @@ export const RESOURCES: ResourceArticle[] = [
     author: "Fun and Learn Family Team",
     date: "November 4, 2026",
     image: "https://images.unsplash.com/photo-1544717305-2782549b5136?q=80&w=1000&auto=format&fit=crop",
-    cardBg: "bg-[#FDF2F0] border-[#F8D7D2]",
-    badgeBg: "bg-rose-100 text-rose-800",
+    cardBg: "bg-[#FDF2F0] border-[#F8D7D2] dark:bg-[#25171d] dark:border-rose-400/25",
+    badgeBg: "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300",
     isFeatured: true,
     content: {
       intro: "When homework becomes the heaviest part of the day, it is tempting to look for a quick fix or feel frustrated. But most families need something gentler: a few shared expectations that make getting started easier and leave room for real life.",
@@ -101,8 +101,8 @@ export const RESOURCES: ResourceArticle[] = [
     author: "Academic Advisory Team",
     date: "October 28, 2026",
     image: "https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=800&auto=format&fit=crop",
-    cardBg: "bg-[#F0F7F6] border-[#D7EFEA]",
-    badgeBg: "bg-emerald-100 text-[#0A5C4C]",
+    cardBg: "bg-[#F0F7F6] border-[#D7EFEA] dark:bg-[#112627] dark:border-emerald-400/25",
+    badgeBg: "bg-emerald-100 text-[#0A5C4C] dark:bg-emerald-950/80 dark:text-emerald-300",
     content: {
       intro: "Moving from 8th to 9th grade brings bigger campuses, higher academic stakes, and new social independence. Here is how parents and teens can stay aligned.",
       sections: [
@@ -131,8 +131,8 @@ export const RESOURCES: ResourceArticle[] = [
     author: "College Advisory Team",
     date: "October 19, 2026",
     image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=800&auto=format&fit=crop",
-    cardBg: "bg-[#FEF9EE] border-[#FCE8C4]",
-    badgeBg: "bg-amber-100 text-amber-800",
+    cardBg: "bg-[#FEF9EE] border-[#FCE8C4] dark:bg-[#241e14] dark:border-amber-400/25",
+    badgeBg: "bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300",
     content: {
       intro: "College admissions doesn't need to be an overwhelming four-year sprint. When broken down into thoughtful milestones, students find their passions organically.",
       sections: [
@@ -161,8 +161,8 @@ export const RESOURCES: ResourceArticle[] = [
     author: "Bilingual Family Liaisons",
     date: "October 12, 2026",
     image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=crop",
-    cardBg: "bg-[#F4EFFC] border-[#E8DEF8]",
-    badgeBg: "bg-purple-100 text-purple-800",
+    cardBg: "bg-[#F4EFFC] border-[#E8DEF8] dark:bg-[#1d182d] dark:border-purple-400/25",
+    badgeBg: "bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300",
     content: {
       intro: "Parent-teacher conferences are often only 15 minutes long. Here is how bilingual families can get clear answers and advocate for their child.",
       sections: [
@@ -186,8 +186,8 @@ export const RESOURCES: ResourceArticle[] = [
     author: "Lin Chen & Math Mentors",
     date: "September 30, 2026",
     image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=800&auto=format&fit=crop",
-    cardBg: "bg-[#F0F7F6] border-[#D7EFEA]",
-    badgeBg: "bg-emerald-100 text-[#0A5C4C]",
+    cardBg: "bg-[#F0F7F6] border-[#D7EFEA] dark:bg-[#112627] dark:border-emerald-400/25",
+    badgeBg: "bg-emerald-100 text-[#0A5C4C] dark:bg-emerald-950/80 dark:text-emerald-300",
     content: {
       intro: "Math builds cumulatively. When a student feels lost, it is rarely because they 'aren't a math person'—it's usually a single prerequisite concept that needs reinforcement.",
       sections: [
@@ -211,8 +211,8 @@ export const RESOURCES: ResourceArticle[] = [
     author: "Test Prep Specialist Team",
     date: "September 22, 2026",
     image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop",
-    cardBg: "bg-[#FEF9EE] border-[#FCE8C4]",
-    badgeBg: "bg-amber-100 text-amber-800",
+    cardBg: "bg-[#FEF9EE] border-[#FCE8C4] dark:bg-[#241e14] dark:border-amber-400/25",
+    badgeBg: "bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300",
     content: {
       intro: "Cramming for the SAT, ACT or APs leads to burnout. A distributed practice model with scheduled rest produces higher retention and test-day calm.",
       sections: [

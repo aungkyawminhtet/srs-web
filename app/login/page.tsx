@@ -10,11 +10,11 @@ import {
   Lock,
   Eye,
   EyeOff,
+  ArrowLeft,
   ArrowRight,
   AlertCircle,
   CheckCircle2,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { setStoredAuth } from "@/lib/api/client";
 import { login as loginApi } from "@/utils/api-requests/auth";
@@ -160,14 +160,19 @@ function LoginContent() {
     }
   };
 
-  const handleSelectDemo = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-    setErrorMessage("");
-  };
-
   return (
-    <div className="min-h-screen bg-[#FBFBFA] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FBFBFA] flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
+      {/* Back to Client Website Button */}
+      <div className="absolute top-5 left-5 sm:top-7 sm:left-8">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 hover:text-[#0A5C4C] shadow-2xs transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#0A5C4C]" />
+          <span>Back to Website</span>
+        </Link>
+      </div>
+
       {/* Top Brand */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
@@ -300,36 +305,6 @@ function LoginContent() {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          {/* Quick Demo Credentials */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 font-mono block mb-2 text-center">
-              Quick Demo Accounts
-            </span>
-            <div className="grid grid-cols-3 gap-1.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => handleSelectDemo("admin@funandlearn.com", "admin2026!")}
-                className="p-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 font-semibold truncate cursor-pointer text-center"
-              >
-                🛡️ Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectDemo("lin.chen@funandlearn.com", "teach2026!")}
-                className="p-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 font-semibold truncate cursor-pointer text-center"
-              >
-                🎓 Teacher
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectDemo("emma.thant@student.edu", "student2026!")}
-                className="p-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-700 font-semibold truncate cursor-pointer text-center"
-              >
-                🎒 Student
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Bottom register link */}

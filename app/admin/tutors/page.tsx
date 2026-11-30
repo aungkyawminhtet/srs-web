@@ -4,7 +4,6 @@ import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Plus,
-  Search,
   CheckCircle2,
   X,
   Eye,
@@ -17,6 +16,9 @@ import {
   Phone,
   ExternalLink,
   Loader2,
+  KeyRound,
+  BookOpen,
+  BookMarked,
 } from "lucide-react";
 import {
   Table,
@@ -36,7 +38,7 @@ import {
   SearchInput,
   FilterSelect,
 } from "@/components/shared/TableToolbar";
-import { FormSelect } from "@/components/shared/CustomSelect";
+import { FormSelect, MultiFormSelect } from "@/components/shared/CustomSelect";
 import type { TutorItem } from "@/lib/api/types";
 import {
   useTutorsQuery,
@@ -44,6 +46,7 @@ import {
   useUpdateTutorMutation,
   useDeleteTutorMutation,
   useSubjectsQuery,
+  useProgramsQuery,
 } from "@/hooks/api";
 
 const BASE_SUBJECTS = [
@@ -53,6 +56,31 @@ const BASE_SUBJECTS = [
   "Computer Science",
   "Test Preparation",
 ];
+
+const extractId = (val: any): string => {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object" && val._id) return String(val._id);
+  return "";
+};
+
+interface InstructorFormState {
+  id?: string;
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  title: string;
+  customSubjectText: string;
+  subjectIds: string[];
+  programIds: string[];
+  education: string;
+  experienceYears: number;
+  rating: number;
+  bio: string;
+  avatar: string;
+  status: "active" | "inactive";
+}
 
 export default function AdminTutorsPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -64,6 +92,7 @@ export default function AdminTutorsPage() {
   // Live MongoDB Queries & Mutations
   const { data: dbTutors, isLoading } = useTutorsQuery({ all: "true" });
   const { data: dbSubjects } = useSubjectsQuery();
+  const { data: dbPrograms } = useProgramsQuery({ all: "true" });
   const createMutation = useCreateTutorMutation();
   const updateMutation = useUpdateTutorMutation();
   const deleteMutation = useDeleteTutorMutation();
@@ -84,24 +113,28 @@ export default function AdminTutorsPage() {
     return Array.from(new Set([...fromSubjects, ...fromTutors, ...BASE_SUBJECTS]));
   }, [dbSubjects, tutors]);
 
-  // Modal States
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({
+  const makeBlankForm = (): InstructorFormState => ({
     name: "",
     email: "",
+    password: "",
     phone: "",
-    title: "Academic Mentor",
-    subject: "Mathematics",
+    title: "Academic Instructor & Mentor",
+    customSubjectText: "",
+    subjectIds: [],
+    programIds: [],
     education: "Certified Academic Instructor",
     experienceYears: 5,
     rating: 4.9,
     bio: "",
     avatar: "",
-    status: "active" as "active" | "inactive",
+    status: "active",
   });
 
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"create" | "edit">("create");
+  const [formState, setFormState] = useState<InstructorFormState>(makeBlankForm);
+
   const [viewingTutor, setViewingTutor] = useState<TutorItem | null>(null);
-  const [editingTutor, setEditingTutor] = useState<TutorItem | null>(null);
   const [deletingTutor, setDeletingTutor] = useState<TutorItem | null>(null);
 
   const showNotice = (msg: string) => {
@@ -109,7 +142,191 @@ export default function AdminTutorsPage() {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  // Filtered Tutors
+  const resolveTutorPrograms = useMemo(() => {
+    return (tutor: TutorItem) => {
+      const explicitProgIds = new Set(
+        (tutor.programIds || []).map(extractId).filter(Boolean)
+      );
+      return (dbPrograms || []).filter((p) => {
+        if (explicitProgIds.has(p._id)) return true;
+        if (extractId(p.tutorId) === tutor._id) return true;
+        if ((p.instructorIds || []).some((iid) => extractId(iid) === tutor._id)) return true;
+        return false;
+      });
+    };
+  }, [dbPrograms]);
+
+  const resolveTutorSubjects = useMemo(() => {
+    return (tutor: TutorItem) => {
+      const explicitSubjIds = new Set(
+        (tutor.subjectIds || []).map(extractId).filter(Boolean)
+      );
+      const specsLower = (tutor.specialization || (tutor.subject ? [tutor.subject] : [])).map(
+        (s) => s.toLowerCase()
+      );
+      return (dbSubjects || []).filter((s) => {
+        if (explicitSubjIds.has(s._id)) return true;
+        const sName = (s.name || s.title || "").toLowerCase();
+        return Boolean(sName && specsLower.includes(sName));
+      });
+    };
+  }, [dbSubjects]);
+
+  const openCreateModal = () => {
+    setFormError(null);
+    setFormMode("create");
+    setFormState(makeBlankForm());
+    setIsFormOpen(true);
+  };
+
+  const openEditModal = (tutor: TutorItem) => {
+    setFormError(null);
+    setFormMode("edit");
+    const linkedSubjs = resolveTutorSubjects(tutor);
+    const linkedProgs = resolveTutorPrograms(tutor);
+    const isActive =
+      (tutor.status || (tutor.isActive === false ? "inactive" : "active")) === "active";
+
+    setFormState({
+      id: tutor._id,
+      name: tutor.name,
+      email: tutor.email || "",
+      password: "",
+      phone: tutor.phone || "",
+      title: tutor.title || tutor.role || "Academic Instructor & Mentor",
+      customSubjectText:
+        linkedSubjs.length === 0
+          ? (tutor.specialization?.length
+              ? tutor.specialization.join(", ")
+              : tutor.subject) || ""
+          : "",
+      subjectIds: linkedSubjs.map((s) => s._id),
+      programIds: linkedProgs.map((p) => p._id),
+      education: tutor.education || "Certified Academic Instructor",
+      experienceYears: tutor.experienceYears ?? 5,
+      rating: tutor.rating ?? 4.9,
+      bio: tutor.bio || "",
+      avatar: tutor.avatar || "",
+      status: isActive ? "active" : "inactive",
+    });
+    setIsFormOpen(true);
+  };
+
+  const toggleSubjectId = (subjId: string) => {
+    setFormState((prev) => {
+      const exists = prev.subjectIds.includes(subjId);
+      const nextSubjIds = exists
+        ? prev.subjectIds.filter((id) => id !== subjId)
+        : [...prev.subjectIds, subjId];
+      return { ...prev, subjectIds: nextSubjIds };
+    });
+  };
+
+  const toggleProgramId = (progId: string) => {
+    setFormState((prev) => {
+      const exists = prev.programIds.includes(progId);
+      const nextProgIds = exists
+        ? prev.programIds.filter((id) => id !== progId)
+        : [...prev.programIds, progId];
+
+      // Auto-select the program's connected Subject when checking a Program!
+      let nextSubjIds = prev.subjectIds;
+      if (!exists) {
+        const prog = (dbPrograms || []).find((p) => p._id === progId);
+        const progSubjId = extractId(prog?.subjectId);
+        const matchedSubj =
+          (dbSubjects || []).find((s) => s._id === progSubjId) ||
+          (dbSubjects || []).find(
+            (s) =>
+              prog?.subject &&
+              (s.name || s.title || "").toLowerCase() === prog.subject.toLowerCase()
+          );
+        if (matchedSubj && !nextSubjIds.includes(matchedSubj._id)) {
+          nextSubjIds = [...nextSubjIds, matchedSubj._id];
+        }
+      }
+
+      return {
+        ...prev,
+        programIds: nextProgIds,
+        subjectIds: nextSubjIds,
+      };
+    });
+  };
+
+  const handleSaveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formState.name.trim()) {
+      setFormError("Instructor name is required.");
+      return;
+    }
+    if (!formState.email.trim()) {
+      setFormError("Email address is required to create the instructor login account.");
+      return;
+    }
+
+    setFormError(null);
+
+    const selectedSubjectNames = (dbSubjects || [])
+      .filter((s) => formState.subjectIds.includes(s._id))
+      .map((s) => s.name || s.title || "")
+      .filter(Boolean);
+
+    const extraSpecs = formState.customSubjectText
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const mergedSpecs = Array.from(new Set([...selectedSubjectNames, ...extraSpecs]));
+    const finalSpecs = mergedSpecs.length > 0 ? mergedSpecs : ["Academic Mentoring"];
+
+    const payload = {
+      name: formState.name.trim(),
+      email: formState.email.trim().toLowerCase(),
+      password: formState.password.trim() || undefined,
+      phone: formState.phone.trim(),
+      title: formState.title.trim() || "Academic Instructor & Mentor",
+      role: formState.title.trim() || "Academic Instructor & Mentor",
+      subject: finalSpecs[0],
+      specialization: finalSpecs,
+      subjectIds: formState.subjectIds,
+      programIds: formState.programIds,
+      education: formState.education.trim() || "Certified Academic Instructor",
+      experienceYears: Number(formState.experienceYears) || 5,
+      rating: Number(formState.rating) || 4.9,
+      bio:
+        formState.bio.trim() ||
+        "Dedicated mentor focused on conceptual clarity and student confidence.",
+      avatar: formState.avatar,
+      status: formState.status,
+      isActive: formState.status === "active",
+    };
+
+    try {
+      if (formMode === "edit" && formState.id) {
+        await updateMutation.mutateAsync({ id: formState.id, payload });
+        showNotice(`Instructor "${formState.name.trim()}" & connections updated.`);
+      } else {
+        await createMutation.mutateAsync(payload);
+        showNotice(`Instructor account "${formState.name.trim()}" created & connected!`);
+      }
+      setIsFormOpen(false);
+    } catch (err: any) {
+      setFormError(err.message || "Failed to save instructor account.");
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingTutor) return;
+    try {
+      await deleteMutation.mutateAsync(deletingTutor._id);
+      showNotice(`Instructor "${deletingTutor.name}" deleted.`);
+      setDeletingTutor(null);
+    } catch (err: any) {
+      alert("Failed to delete instructor: " + (err.message || "Unknown error"));
+    }
+  };
+
   const filteredTutors = useMemo(() => {
     return tutors.filter((tutor) => {
       const tutorStatus =
@@ -147,116 +364,6 @@ export default function AdminTutorsPage() {
     });
   }, [tutors, searchQuery, subjectFilter, statusFilter]);
 
-  // --- CREATE ---
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!createForm.name.trim()) {
-      setFormError("Tutor name is required.");
-      return;
-    }
-
-    setFormError(null);
-    const specs = createForm.subject
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    try {
-      await createMutation.mutateAsync({
-        name: createForm.name.trim(),
-        email: createForm.email.trim() || undefined,
-        phone: createForm.phone.trim(),
-        title: createForm.title.trim() || "Academic Mentor",
-        role: createForm.title.trim() || "Academic Mentor",
-        subject: specs[0] || "Mathematics",
-        specialization: specs.length > 0 ? specs : ["Mathematics"],
-        education: createForm.education.trim() || "Certified Academic Instructor",
-        experienceYears: Number(createForm.experienceYears) || 5,
-        rating: Number(createForm.rating) || 4.9,
-        bio:
-          createForm.bio.trim() ||
-          "Dedicated mentor focused on conceptual clarity and student confidence.",
-        avatar: createForm.avatar,
-        status: createForm.status,
-        isActive: createForm.status === "active",
-      });
-
-      showNotice(`Tutor "${createForm.name.trim()}" created.`);
-      setIsCreateOpen(false);
-      setCreateForm({
-        name: "",
-        email: "",
-        phone: "",
-        title: "Academic Mentor",
-        subject: subjectOptions[0] || "Mathematics",
-        education: "Certified Academic Instructor",
-        experienceYears: 5,
-        rating: 4.9,
-        bio: "",
-        avatar: "",
-        status: "active",
-      });
-    } catch (err: any) {
-      setFormError(err.message || "Failed to create tutor.");
-    }
-  };
-
-  // --- EDIT ---
-  const handleEditSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingTutor) return;
-
-    setFormError(null);
-    const rawSubject =
-      editingTutor.subject ||
-      (editingTutor.specialization || []).join(", ") ||
-      "Mathematics";
-    const specs = rawSubject
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const nextStatus = editingTutor.status || "active";
-
-    try {
-      await updateMutation.mutateAsync({
-        id: editingTutor._id,
-        payload: {
-          name: editingTutor.name.trim(),
-          email: editingTutor.email?.trim() || undefined,
-          phone: editingTutor.phone?.trim() || "",
-          title: editingTutor.title || editingTutor.role || "Academic Mentor",
-          role: editingTutor.title || editingTutor.role || "Academic Mentor",
-          subject: specs[0] || "Mathematics",
-          specialization: specs,
-          education: editingTutor.education || "Certified Academic Instructor",
-          experienceYears: Number(editingTutor.experienceYears) || 5,
-          rating: Number(editingTutor.rating) || 4.9,
-          bio: editingTutor.bio || "",
-          avatar: editingTutor.avatar || "",
-          status: nextStatus,
-          isActive: nextStatus === "active",
-        },
-      });
-
-      showNotice(`Tutor "${editingTutor.name}" updated.`);
-      setEditingTutor(null);
-    } catch (err: any) {
-      setFormError(err.message || "Failed to update tutor.");
-    }
-  };
-
-  // --- DELETE ---
-  const handleDeleteConfirm = async () => {
-    if (!deletingTutor) return;
-    try {
-      await deleteMutation.mutateAsync(deletingTutor._id);
-      showNotice(`Tutor "${deletingTutor.name}" deleted.`);
-      setDeletingTutor(null);
-    } catch (err: any) {
-      alert("Failed to delete tutor: " + (err.message || "Unknown error"));
-    }
-  };
-
   const activeCount = tutors.filter(
     (t) => (t.status || (t.isActive === false ? "inactive" : "active")) === "active"
   ).length;
@@ -275,30 +382,32 @@ export default function AdminTutorsPage() {
         </div>
       )}
 
-      {/* Clean Single-Line Page Header */}
+      {/* Header */}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-          Tutors
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+            Instructors &amp; Tutors
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Create instructor login accounts and connect them to Programs &amp; Subjects.
+          </p>
+        </div>
 
         <button
           type="button"
-          onClick={() => {
-            setFormError(null);
-            setIsCreateOpen(true);
-          }}
-          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
+          onClick={openCreateModal}
+          className="inline-flex items-center gap-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-xs transition-all cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Tutor</span>
+          <span>Create Instructor</span>
         </button>
       </div>
 
-      {/* Concise Summary Metrics */}
+      {/* Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Total Tutors
+            Total Instructors
           </div>
           <div className="text-2xl font-black text-[#0B1E2B] mt-1 font-display">
             {tutors.length}
@@ -316,21 +425,19 @@ export default function AdminTutorsPage() {
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Specializations
+            Connected Programs
           </div>
           <div className="text-2xl font-black text-[#0B1E2B] mt-1 font-display">
             {
               new Set(
-                tutors.flatMap((t) =>
-                  t.specialization?.length ? t.specialization : t.subject ? [t.subject] : []
-                )
+                tutors.flatMap((t) => resolveTutorPrograms(t).map((p) => p._id))
               ).size
             }
           </div>
         </div>
       </div>
 
-      {/* Full-Width Tutors Table */}
+      {/* Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <TableToolbar
           search={
@@ -372,9 +479,9 @@ export default function AdminTutorsPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Tutor</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Role</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subjects</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Instructor Account</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Connected Subjects</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Connected Programs</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Experience</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Status</TableHead>
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
@@ -393,17 +500,11 @@ export default function AdminTutorsPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-28" /></TableCell>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-24 rounded-md" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-28 rounded-md" /></TableCell>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
-                    <TableCell className="py-3.5 px-4 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <Skeleton className="h-7 w-7 rounded-lg" />
-                        <Skeleton className="h-7 w-7 rounded-lg" />
-                        <Skeleton className="h-7 w-7 rounded-lg" />
-                      </div>
-                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-20 ml-auto rounded-lg" /></TableCell>
                   </TableRow>
                 ))
               ) : filteredTutors.length === 0 ? (
@@ -412,12 +513,12 @@ export default function AdminTutorsPage() {
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <GraduationCap className="w-8 h-8 text-slate-300" />
                       <p className="text-sm font-bold text-slate-700">
-                        {tutors.length === 0 ? "No tutors created yet" : "No tutors match your filters"}
+                        {tutors.length === 0
+                          ? "No instructors created yet"
+                          : "No instructors match your filters"}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {tutors.length === 0
-                          ? "Click \"Add Tutor\" to create your first tutor profile."
-                          : "Try adjusting your search or filter selections."}
+                        Click &quot;Create Instructor&quot; to add an instructor account and connect Programs &amp; Subjects.
                       </p>
                     </div>
                   </TableCell>
@@ -436,13 +537,13 @@ export default function AdminTutorsPage() {
                       : tutor.subject
                       ? [tutor.subject]
                       : ["General"];
+                  const linkedProgs = resolveTutorPrograms(tutor);
                   const isActive =
                     (tutor.status || (tutor.isActive === false ? "inactive" : "active")) ===
                     "active";
 
                   return (
                     <TableRow key={tutor._id} className="hover:bg-slate-50/60 transition-colors">
-                      {/* Tutor Avatar + Name + Email */}
                       <TableCell className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full overflow-hidden bg-[#EAF5F2] text-[#0A5C4C] font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200">
@@ -462,18 +563,12 @@ export default function AdminTutorsPage() {
                               {tutor.name}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate">
-                              {tutor.email || "—"}
+                              {tutor.email || tutor.title || "—"}
                             </div>
                           </div>
                         </div>
                       </TableCell>
 
-                      {/* Role */}
-                      <TableCell className="py-3.5 px-4 font-medium text-slate-700">
-                        {tutor.title || tutor.role || "Academic Mentor"}
-                      </TableCell>
-
-                      {/* Subjects */}
                       <TableCell className="py-3.5 px-4">
                         <div className="flex flex-wrap gap-1">
                           {specs.slice(0, 2).map((sub, i) => (
@@ -493,7 +588,32 @@ export default function AdminTutorsPage() {
                         </div>
                       </TableCell>
 
-                      {/* Experience & Rating */}
+                      <TableCell className="py-3.5 px-4">
+                        {linkedProgs.length === 0 ? (
+                          <span className="text-[11px] text-slate-400 italic">
+                            Not connected
+                          </span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {linkedProgs.slice(0, 2).map((prog) => (
+                              <Link
+                                key={prog._id}
+                                href={`/programs/${prog.slug || prog._id}`}
+                                target="_blank"
+                                className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#0A5C4C] border border-slate-200 text-[11px] font-semibold transition-colors"
+                              >
+                                {prog.title}
+                              </Link>
+                            ))}
+                            {linkedProgs.length > 2 && (
+                              <span className="text-[11px] text-slate-400 font-semibold self-center">
+                                +{linkedProgs.length - 2}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </TableCell>
+
                       <TableCell className="py-3.5 px-4 text-slate-700">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold">
@@ -506,7 +626,6 @@ export default function AdminTutorsPage() {
                         </div>
                       </TableCell>
 
-                      {/* Status */}
                       <TableCell className="py-3.5 px-4">
                         <Badge
                           variant="outline"
@@ -525,7 +644,6 @@ export default function AdminTutorsPage() {
                         </Badge>
                       </TableCell>
 
-                      {/* Actions: Detail, Edit, Delete */}
                       <TableCell className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
@@ -538,19 +656,9 @@ export default function AdminTutorsPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setFormError(null);
-                              setEditingTutor({
-                                ...tutor,
-                                subject:
-                                  (tutor.specialization && tutor.specialization.length > 0
-                                    ? tutor.specialization.join(", ")
-                                    : tutor.subject) || "Mathematics",
-                                status: isActive ? "active" : "inactive",
-                              });
-                            }}
+                            onClick={() => openEditModal(tutor)}
                             className="p-1.5 hover:bg-emerald-50 rounded-lg text-emerald-700 transition-colors cursor-pointer"
-                            title="Edit Tutor"
+                            title="Edit Instructor & Connections"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -558,7 +666,7 @@ export default function AdminTutorsPage() {
                             type="button"
                             onClick={() => setDeletingTutor(tutor)}
                             className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 transition-colors cursor-pointer"
-                            title="Delete Tutor"
+                            title="Delete Instructor"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -582,18 +690,23 @@ export default function AdminTutorsPage() {
         />
       </div>
 
-      {/* --- CREATE TUTOR MODAL --- */}
-      {isCreateOpen && (
+      {/* --- CREATE / EDIT INSTRUCTOR MODAL --- */}
+      {isFormOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-5">
-              <h2 className="text-xl font-black text-[#0B1E2B] font-display">
-                Add Tutor
-              </h2>
+              <div>
+                <h2 className="text-xl font-black text-[#0B1E2B] font-display">
+                  {formMode === "edit" ? "Edit Instructor & Connections" : "Create Instructor Account"}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Provisions an Instructor login account and displays their mentor profile on connected Program &amp; Subject detail pages.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setIsCreateOpen(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                onClick={() => setIsFormOpen(false)}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -605,16 +718,17 @@ export default function AdminTutorsPage() {
               </div>
             )}
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleSaveSubmit} className="space-y-5 text-xs">
               <ImageUploadField
                 label="Profile Photo"
-                value={createForm.avatar}
-                onChange={(url) => setCreateForm({ ...createForm, avatar: url })}
+                value={formState.avatar}
+                onChange={(url) => setFormState({ ...formState, avatar: url })}
                 folder="tutors"
                 aspectRatio="circle"
                 helperText="PNG, JPG or WEBP up to 10MB"
               />
 
+              {/* Account & Profile Info */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
@@ -623,8 +737,8 @@ export default function AdminTutorsPage() {
                   <input
                     type="text"
                     required
-                    value={createForm.name}
-                    onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                    value={formState.name}
+                    onChange={(e) => setFormState({ ...formState, name: e.target.value })}
                     placeholder="e.g. Lin Chen"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -632,13 +746,34 @@ export default function AdminTutorsPage() {
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Email Address
+                    Login Email <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="email"
-                    value={createForm.email}
-                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                    required
+                    value={formState.email}
+                    onChange={(e) => setFormState({ ...formState, email: e.target.value })}
                     placeholder="lin.chen@funandlearn.edu"
+                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 flex items-center gap-1 mb-1">
+                    <KeyRound className="w-3.5 h-3.5 text-[#0A5C4C]" />
+                    <span>
+                      {formMode === "edit" ? "Reset Password (optional)" : "Account Password"}
+                    </span>
+                  </label>
+                  <input
+                    type="password"
+                    value={formState.password}
+                    onChange={(e) => setFormState({ ...formState, password: e.target.value })}
+                    placeholder={
+                      formMode === "edit"
+                        ? "Leave blank to keep current password"
+                        : "Default: teach2026! (if left blank)"
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -649,22 +784,9 @@ export default function AdminTutorsPage() {
                   </label>
                   <input
                     type="text"
-                    value={createForm.title}
-                    onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
-                    placeholder="Senior Math Mentor"
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Subjects (comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={createForm.subject}
-                    onChange={(e) => setCreateForm({ ...createForm, subject: e.target.value })}
-                    placeholder="Mathematics, Algebra I"
+                    value={formState.title}
+                    onChange={(e) => setFormState({ ...formState, title: e.target.value })}
+                    placeholder="Senior Database & CS Mentor"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -675,39 +797,126 @@ export default function AdminTutorsPage() {
                   </label>
                   <input
                     type="tel"
-                    value={createForm.phone}
-                    onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })}
+                    value={formState.phone}
+                    onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
                     placeholder="+1 (555) 000-0000"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Exp (Years)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      value={formState.experienceYears}
+                      onChange={(e) =>
+                        setFormState({ ...formState, experienceYears: Number(e.target.value) })
+                      }
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Status
+                    </label>
+                    <FormSelect
+                      value={formState.status}
+                      onChange={(val) =>
+                        setFormState({
+                          ...formState,
+                          status: val as "active" | "inactive",
+                        })
+                      }
+                      options={[
+                        { value: "active", label: "Active" },
+                        { value: "inactive", label: "Inactive" },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Connect Subjects & Programs via Dropdowns (Default: None) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Experience (Years)
+                  <label className="font-bold text-slate-700 flex items-center gap-1.5 mb-1">
+                    <BookMarked className="w-3.5 h-3.5 text-[#0A5C4C]" />
+                    <span>Connect Subjects</span>
                   </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={50}
-                    value={createForm.experienceYears}
-                    onChange={(e) =>
-                      setCreateForm({ ...createForm, experienceYears: Number(e.target.value) })
+                  <MultiFormSelect
+                    values={formState.subjectIds}
+                    onChange={(nextIds) =>
+                      setFormState({ ...formState, subjectIds: nextIds })
                     }
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
+                    noneLabel="None"
+                    options={(dbSubjects || []).map((subj) => ({
+                      value: subj._id,
+                      label: subj.name || subj.title || subj.code,
+                      description: subj.code,
+                    }))}
+                  />
+                </div>
+
+                <div>
+                  <label className="font-bold text-slate-700 flex items-center gap-1.5 mb-1">
+                    <BookOpen className="w-3.5 h-3.5 text-[#0A5C4C]" />
+                    <span>Connect Programs</span>
+                  </label>
+                  <MultiFormSelect
+                    values={formState.programIds}
+                    onChange={(nextProgIds) => {
+                      // Auto-include linked subject if a new program was added
+                      const addedId = nextProgIds.find(
+                        (id) => !formState.programIds.includes(id)
+                      );
+                      let nextSubjIds = formState.subjectIds;
+                      if (addedId) {
+                        const prog = (dbPrograms || []).find((p) => p._id === addedId);
+                        const progSubjId = extractId(prog?.subjectId);
+                        const matchedSubj =
+                          (dbSubjects || []).find((s) => s._id === progSubjId) ||
+                          (dbSubjects || []).find(
+                            (s) =>
+                              prog?.subject &&
+                              (s.name || s.title || "").toLowerCase() ===
+                                prog.subject.toLowerCase()
+                          );
+                        if (matchedSubj && !nextSubjIds.includes(matchedSubj._id)) {
+                          nextSubjIds = [...nextSubjIds, matchedSubj._id];
+                        }
+                      }
+                      setFormState({
+                        ...formState,
+                        programIds: nextProgIds,
+                        subjectIds: nextSubjIds,
+                      });
+                    }}
+                    noneLabel="None"
+                    options={(dbPrograms || []).map((prog) => ({
+                      value: prog._id,
+                      label: prog.title,
+                      description: `${prog.subject || "General"} · ${
+                        prog.gradeLevel || prog.level || "All Levels"
+                      }`,
+                    }))}
                   />
                 </div>
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Bio &amp; Teaching Approach
+                  Short Bio (Displayed on compact mentor card &amp; profile)
                 </label>
                 <textarea
-                  rows={3}
-                  value={createForm.bio}
-                  onChange={(e) => setCreateForm({ ...createForm, bio: e.target.value })}
-                  placeholder="Short bio displayed on the public tutor directory..."
+                  rows={2}
+                  value={formState.bio}
+                  onChange={(e) => setFormState({ ...formState, bio: e.target.value })}
+                  placeholder="Concise 1–2 line mentor bio shown on Program & Subject detail cards..."
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                 />
               </div>
@@ -715,18 +924,20 @@ export default function AdminTutorsPage() {
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setIsCreateOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
+                  onClick={() => setIsFormOpen(false)}
+                  className="px-4 py-2.5 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white font-bold rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+                  className="px-5 py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white font-bold rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Tutor</span>
+                  <span>
+                    {formMode === "edit" ? "Save Changes" : "Create Instructor"}
+                  </span>
                 </button>
               </div>
             </form>
@@ -790,7 +1001,7 @@ export default function AdminTutorsPage() {
               </p>
             )}
 
-            <div className="space-y-2 text-xs border-t border-slate-100 pt-3">
+            <div className="space-y-3 text-xs border-t border-slate-100 pt-3">
               {viewingTutor.email && (
                 <div className="flex items-center gap-2 text-slate-600">
                   <Mail className="w-3.5 h-3.5 text-slate-400" />
@@ -803,20 +1014,48 @@ export default function AdminTutorsPage() {
                   <span>{viewingTutor.phone}</span>
                 </div>
               )}
-              <div className="pt-1 flex flex-wrap gap-1.5">
-                {(viewingTutor.specialization?.length
-                  ? viewingTutor.specialization
-                  : viewingTutor.subject
-                  ? [viewingTutor.subject]
-                  : []
-                ).map((s, idx) => (
-                  <span
-                    key={idx}
-                    className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70 font-semibold text-[11px]"
-                  >
-                    {s}
-                  </span>
-                ))}
+
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Connected Subjects
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(viewingTutor.specialization?.length
+                    ? viewingTutor.specialization
+                    : viewingTutor.subject
+                    ? [viewingTutor.subject]
+                    : []
+                  ).map((s, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70 font-semibold text-[11px]"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  Connected Programs
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {resolveTutorPrograms(viewingTutor).length === 0 ? (
+                    <span className="text-slate-400 italic text-xs">No programs connected</span>
+                  ) : (
+                    resolveTutorPrograms(viewingTutor).map((p) => (
+                      <Link
+                        key={p._id}
+                        href={`/programs/${p.slug || p._id}`}
+                        target="_blank"
+                        className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 hover:text-[#0A5C4C] border border-slate-200 font-semibold text-[11px]"
+                      >
+                        {p.title}
+                      </Link>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
 
@@ -841,163 +1080,6 @@ export default function AdminTutorsPage() {
         </div>
       )}
 
-      {/* --- EDIT TUTOR MODAL --- */}
-      {editingTutor && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 my-8">
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-5">
-              <h2 className="text-xl font-black text-[#0B1E2B] font-display">
-                Edit Tutor
-              </h2>
-              <button
-                type="button"
-                onClick={() => setEditingTutor(null)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {formError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
-                {formError}
-              </div>
-            )}
-
-            <form onSubmit={handleEditSubmit} className="space-y-4 text-xs">
-              <ImageUploadField
-                label="Profile Photo"
-                value={editingTutor.avatar || ""}
-                onChange={(url) => setEditingTutor({ ...editingTutor, avatar: url })}
-                folder="tutors"
-                aspectRatio="circle"
-                helperText="PNG, JPG or WEBP up to 10MB"
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Full Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={editingTutor.name}
-                    onChange={(e) => setEditingTutor({ ...editingTutor, name: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    value={editingTutor.email || ""}
-                    onChange={(e) => setEditingTutor({ ...editingTutor, email: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Title / Role
-                  </label>
-                  <input
-                    type="text"
-                    value={editingTutor.title || editingTutor.role || ""}
-                    onChange={(e) =>
-                      setEditingTutor({
-                        ...editingTutor,
-                        title: e.target.value,
-                        role: e.target.value,
-                      })
-                    }
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Subjects (comma-separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={editingTutor.subject || ""}
-                    onChange={(e) =>
-                      setEditingTutor({ ...editingTutor, subject: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={editingTutor.phone || ""}
-                    onChange={(e) => setEditingTutor({ ...editingTutor, phone: e.target.value })}
-                    className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">
-                    Status
-                  </label>
-                  <FormSelect
-                    value={editingTutor.status || "active"}
-                    onChange={(val) =>
-                      setEditingTutor({
-                        ...editingTutor,
-                        status: val as "active" | "inactive",
-                      })
-                    }
-                    options={[
-                      { value: "active", label: "Active (Visible on Website)" },
-                      { value: "inactive", label: "Inactive (Hidden)" },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">
-                  Bio &amp; Teaching Approach
-                </label>
-                <textarea
-                  rows={3}
-                  value={editingTutor.bio || ""}
-                  onChange={(e) => setEditingTutor({ ...editingTutor, bio: e.target.value })}
-                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setEditingTutor(null)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="px-5 py-2 bg-[#0A5C4C] hover:bg-[#08483B] text-white font-bold rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
-                >
-                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Changes</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {/* --- DELETE TUTOR MODAL --- */}
       {deletingTutor && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1005,10 +1087,10 @@ export default function AdminTutorsPage() {
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Delete Tutor</h3>
+            <h3 className="text-base font-bold text-slate-900">Delete Instructor</h3>
             <p className="text-xs text-slate-500 mt-1">
               Are you sure you want to delete{" "}
-              <strong className="text-slate-800">{deletingTutor.name}</strong>? This removes their profile from the database and public website.
+              <strong className="text-slate-800">{deletingTutor.name}</strong>? This removes their instructor account and unlinks them from connected programs and subjects.
             </p>
 
             <div className="flex items-center justify-center gap-3 mt-6">

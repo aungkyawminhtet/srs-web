@@ -8,7 +8,7 @@ import {
   ArrowRight, 
   CheckCircle2, 
   Check,
-  Sparkles,
+  Award,
   Info,
   Calendar,
   GraduationCap,
@@ -443,7 +443,7 @@ export default function HowItWorksPage() {
                       </span>
                       {plan.popular && (
                         <span className="text-xs font-bold text-[#0A5C4C] flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5" /> Most chosen
+                          <Award className="w-3.5 h-3.5" /> Most chosen
                         </span>
                       )}
                     </div>

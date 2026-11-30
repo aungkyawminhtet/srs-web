@@ -8,7 +8,6 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
-  Sparkles,
   Users,
   Target,
   FileCheck2,

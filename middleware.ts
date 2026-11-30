@@ -3,6 +3,23 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { canAccessAdminPath, isAdminWorkspaceRole } from "@/lib/permissions";
 
+function isJwtExpired(jwt?: string): boolean {
+  if (!jwt || typeof jwt !== "string") return true;
+  const parts = jwt.split(".");
+  if (parts.length !== 3) return true;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = atob(base64);
+    const payload = JSON.parse(json);
+    if (typeof payload.exp === "number") {
+      return Date.now() >= payload.exp * 1000;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -17,7 +34,7 @@ export async function middleware(req: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET || "srs-super-secure-nextauth-secret-key-2026-production",
   });
 
-  // Check fallback session cookie with 1-day expiration validation
+  // Check fallback session cookie with 1-day expiration & JWT exp validation
   const srsSessionCookie = req.cookies.get("srs_user_session")?.value;
   let srsUser: any = null;
   let sessionExpired = false;
@@ -25,7 +42,9 @@ export async function middleware(req: NextRequest) {
   if (srsSessionCookie) {
     try {
       const parsed = JSON.parse(decodeURIComponent(srsSessionCookie));
-      if (parsed?.expiresAt && Date.now() > parsed.expiresAt) {
+      const expiredByTimestamp = Boolean(parsed?.expiresAt && Date.now() > parsed.expiresAt);
+      const expiredByJwt = parsed?.token ? isJwtExpired(parsed.token) : true;
+      if (expiredByTimestamp || expiredByJwt) {
         sessionExpired = true;
         srsUser = null;
       } else {
@@ -100,7 +119,11 @@ export async function middleware(req: NextRequest) {
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    // Enforce per-role module access inside /admin/* (client AdminRoleGuard also displays an explanation if accessed via SPA link)
+    if (!canAccessAdminPath(userRole, pathname)) {
+      const adminHome = new URL("/admin", req.url);
+      adminHome.searchParams.set("error", "access_denied");
+      return NextResponse.redirect(adminHome);
+    }
   }
 
   // 3. Role Authorization for /instructor

@@ -138,13 +138,13 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
                 onClick={() => setMobileOpen && setMobileOpen(false)}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                   item.active
-                    ? "bg-[#EAF5F2] text-[#0A5C4C]"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                    ? "bg-[#EAF5F2] text-[#0A5C4C] dark:bg-[#16384C] dark:text-emerald-300"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/60"
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    item.active ? "text-[#0A5C4C]" : "text-slate-400"
+                    item.active ? "text-[#0A5C4C] dark:text-emerald-300" : "text-slate-400"
                   }`}
                 />
                 <span className="truncate">{item.name}</span>

@@ -24,11 +24,15 @@ export class ApiError extends Error {
   }
 }
 
+let hasPurgedStorage = false;
+
 /**
- * Clean up legacy or foreign localhost storage keys (e.g. from previous projects like maesai_*, ors_*)
+ * Clean up legacy or foreign localhost storage keys (runs once per page load)
  */
-export const purgeUnrelatedLocalStorage = () => {
+export const purgeUnrelatedLocalStorage = (force = false) => {
   if (typeof window === "undefined") return;
+  if (hasPurgedStorage && !force) return;
+  hasPurgedStorage = true;
   try {
     const explicitlyPurgedKeys = [
       // Removed mock stores (now 100% in-memory)

@@ -67,15 +67,34 @@ export default function SchedulePage() {
         </button>
       </div>
 
+      {!isScheduleLoading && schedules.length === 0 && (
+        <div className="bg-white dark:bg-[#111f2c] rounded-2xl border border-slate-200/80 dark:border-slate-700/70 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-bold text-[#0B1E2B] dark:text-slate-100">
+              No scheduled classes yet
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Once you enroll in a program, its weekly class sessions scheduled by your academy will appear here automatically.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/enrollment"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold shrink-0"
+          >
+            Enroll in a Program →
+          </Link>
+        </div>
+      )}
+
       {/* Weekly Timetable Grid */}
-      <div className="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-x-auto relative">
+      <div className="bg-white dark:bg-[#111f2c] rounded-2xl border border-slate-300 dark:border-slate-700/70 shadow-sm overflow-x-auto relative">
         <div className="min-w-[1050px] relative">
-          <div className="grid grid-cols-[80px_repeat(14,1fr)] border-b border-slate-300 bg-slate-50/50 text-[11px] font-bold text-slate-700 text-center">
-            <div className="p-2.5 border-r border-slate-300 font-mono">Day</div>
+          <div className="grid grid-cols-[80px_repeat(14,1fr)] border-b border-slate-300 dark:border-slate-700/70 bg-slate-50/50 dark:bg-[#162838] text-[11px] font-bold text-slate-700 dark:text-slate-200 text-center">
+            <div className="p-2.5 border-r border-slate-300 dark:border-slate-700/70 font-mono">Day</div>
             {TIME_SLOTS.map((time, idx) => (
               <div
                 key={idx}
-                className="p-2.5 border-r border-slate-200 last:border-r-0 font-mono tracking-tight"
+                className="p-2.5 border-r border-slate-200 dark:border-slate-700/50 last:border-r-0 font-mono tracking-tight"
               >
                 {time}
               </div>
@@ -95,16 +114,16 @@ export default function SchedulePage() {
                 return (
                   <div
                     key={day.index}
-                    className="grid grid-cols-[80px_repeat(14,1fr)] min-h-[64px] border-b border-slate-300 last:border-b-0 relative"
+                    className="grid grid-cols-[80px_repeat(14,1fr)] min-h-[64px] border-b border-slate-300 dark:border-slate-700/70 last:border-b-0 relative"
                   >
-                    <div className="p-2 border-r border-slate-300 bg-slate-50/30 flex flex-col items-center justify-center text-center">
-                      <span className="text-xs font-bold text-slate-800 leading-tight">
+                    <div className="p-2 border-r border-slate-300 dark:border-slate-700/70 bg-slate-50/30 dark:bg-[#142433] flex flex-col items-center justify-center text-center">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">
                         {day.name}
                       </span>
-                      <span className="text-sm font-black text-[#8B2323] leading-none">
+                      <span className="text-sm font-black text-[#8B2323] dark:text-emerald-400 leading-none">
                         {day.day}
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-500 uppercase font-mono">
+                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase font-mono">
                         {day.month}
                       </span>
                     </div>
@@ -112,7 +131,7 @@ export default function SchedulePage() {
                     {TIME_SLOTS.map((_, colIdx) => (
                       <div
                         key={colIdx}
-                        className="border-r border-slate-200 last:border-r-0 h-full"
+                        className="border-r border-slate-200 dark:border-slate-700/40 last:border-r-0 h-full"
                       />
                     ))}
 
@@ -144,21 +163,21 @@ export default function SchedulePage() {
                                   left: `calc(80px + (100% - 80px) * ${leftPercent / 100})`,
                                   width: `calc((100% - 80px) * ${widthPercent / 100})`,
                                 }}
-                                className={`absolute top-1 bottom-1 rounded-sm p-1.5 flex flex-col justify-center text-center cursor-pointer transition-all border ${
+                                className={`schedule-block absolute top-1 bottom-1 rounded-md p-1.5 flex flex-col justify-center text-center cursor-pointer transition-all border ${
                                   isSelected
-                                    ? "bg-[#D9C2AD] border-[#8B2323] ring-2 ring-[#8B2323]/40 z-20 shadow-md"
-                                    : "bg-[#EAD9C6] hover:bg-[#DFCCB7] border-[#CFB79F] text-[#4A2E18] z-10"
+                                    ? "bg-[#D9C2AD] border-[#8B2323] ring-2 ring-[#8B2323]/40 dark:bg-[#1f4459] dark:border-emerald-400 dark:ring-emerald-400/30 z-20 shadow-md"
+                                    : "bg-[#EAD9C6] hover:bg-[#DFCCB7] border-[#CFB79F] dark:bg-[#183346] dark:hover:bg-[#1e3f56] dark:border-teal-500/40 z-10"
                                 }`}
                               />
                             }
                           >
-                            <span className="text-[11px] font-black tracking-tight text-[#8B2323] border-b border-[#8B2323]/60 pb-0.5 inline-block mx-auto leading-tight">
+                            <span className="text-[11px] font-black tracking-tight text-[#8B2323] dark:text-emerald-300 border-b border-[#8B2323]/60 dark:border-emerald-400/40 pb-0.5 inline-block mx-auto leading-tight">
                               {item.courseCode}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-800 leading-tight mt-0.5">
+                            <span className="text-[10px] font-bold text-[#3B2313] dark:text-slate-100 leading-tight mt-0.5">
                               {item.section}
                             </span>
-                            <span className="text-[10px] text-slate-700 leading-tight">
+                            <span className="text-[10px] font-medium text-[#5C3A21] dark:text-slate-300 leading-tight">
                               {item.buildingRoom}
                             </span>
                           </PopoverTrigger>

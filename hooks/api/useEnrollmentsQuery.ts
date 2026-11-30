@@ -42,6 +42,9 @@ export function useCreateEnrollmentMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.my });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.students.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.library.all });
       broadcastDbSync("enrollments");
     },
   });

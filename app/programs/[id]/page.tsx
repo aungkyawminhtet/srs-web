@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { Navbar } from "@/components/home/Navbar";
 import { Footer } from "@/components/home/Footer";
 import { ProgramCard } from "@/components/shared/ProgramCard";
-import { TutorCard } from "@/components/shared/TutorCard";
+import { CompactMentorCard } from "@/components/shared/CompactMentorCard";
 import {
   CourseOutlineAccordion,
   CourseModuleItem,
@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   useProgramQuery,
   useProgramsQuery,
+  useSubjectsQuery,
   useTutorsQuery,
 } from "@/hooks/api";
 import {
@@ -27,7 +28,7 @@ import {
   DollarSign,
   GraduationCap,
   ShieldCheck,
-  Sparkles,
+  Award,
   Users,
   Calculator,
   TrendingUp,
@@ -57,6 +58,7 @@ export default function ProgramDetailPage() {
 
   const { data: program, isLoading } = useProgramQuery(id);
   const { data: allPrograms } = useProgramsQuery();
+  const { data: allSubjects } = useSubjectsQuery();
   const { data: allTutors } = useTutorsQuery();
 
   if (isLoading) {
@@ -121,7 +123,38 @@ export default function ProgramDetailPage() {
     );
   }
 
-  const subjectLabel = program.subject || program.curriculum || "Academic";
+  const extractId = (val: any): string => {
+    if (!val) return "";
+    if (typeof val === "string") return val;
+    if (typeof val === "object" && val._id) return String(val._id);
+    return "";
+  };
+
+  const progSubjectId = extractId(program.subjectId);
+  const progSubjectIds = new Set(
+    [progSubjectId, ...(program.subjectIds || []).map(extractId)].filter(Boolean)
+  );
+
+  const connectedSubject = (allSubjects ?? []).find((s) => {
+    if (progSubjectIds.has(s._id)) return true;
+    if ((s.programIds || []).some((pid) => extractId(pid) === program._id)) return true;
+    if (extractId(s.programId) === program._id) return true;
+    const sName = (s.name || s.title || "").toLowerCase();
+    return Boolean(
+      sName && sName === (program.subject || program.curriculum || "").toLowerCase()
+    );
+  });
+
+  const subjectLabel =
+    connectedSubject?.name ||
+    connectedSubject?.title ||
+    program.subject ||
+    program.curriculum ||
+    "Academic";
+  const subjectHref = connectedSubject
+    ? `/subjects/${(connectedSubject.code || connectedSubject._id).toLowerCase()}`
+    : null;
+
   const gradesLabel = program.gradeLevel || program.level || "All Levels";
   const formatLabel = program.format || "One-to-one";
   const durationLabel = program.duration || "60 min";
@@ -155,10 +188,13 @@ export default function ProgramDetailPage() {
             mod.description ||
             mod.desc ||
             `Core concepts and guided practice for ${mod.title || `Unit ${idx + 1}`}.`,
-          topics: [
-            mod.description || mod.desc || "Guided concept walkthrough",
-            "Interactive practice & feedback",
-          ],
+          topics:
+            mod.topics && mod.topics.length > 0
+              ? mod.topics
+              : [
+                  mod.description || mod.desc || "Guided concept walkthrough",
+                  "Interactive practice & feedback",
+                ],
         }))
       : [
           {
@@ -190,7 +226,27 @@ export default function ProgramDetailPage() {
         ];
 
   const subjLower = subjectLabel.toLowerCase();
-  const matchedTutors = (allTutors ?? []).filter((t) => {
+  const explicitInstructorIds = new Set(
+    [
+      extractId(program.tutorId),
+      ...(program.instructorIds || []).map(extractId),
+    ].filter(Boolean)
+  );
+
+  const directProgramTutors = (allTutors ?? []).filter((t) => {
+    if (explicitInstructorIds.has(t._id)) return true;
+    if ((t.programIds || []).some((pid) => extractId(pid) === program._id)) return true;
+    return false;
+  });
+
+  const fallbackSubjectTutors = (allTutors ?? []).filter((t) => {
+    if (directProgramTutors.some((dt) => dt._id === t._id)) return false;
+    if (
+      connectedSubject &&
+      (t.subjectIds || []).some((sid) => extractId(sid) === connectedSubject._id)
+    ) {
+      return true;
+    }
     if (
       program.tutorName &&
       t.name.toLowerCase() === program.tutorName.toLowerCase()
@@ -205,12 +261,19 @@ export default function ProgramDetailPage() {
     );
   });
 
+  const matchedTutors =
+    directProgramTutors.length > 0
+      ? directProgramTutors
+      : fallbackSubjectTutors;
+
   const relatedPrograms = (allPrograms ?? [])
-    .filter(
-      (p) =>
-        p._id !== program._id &&
-        (p.subject || p.curriculum || "").toLowerCase() === subjLower
-    )
+    .filter((p) => {
+      if (p._id === program._id) return false;
+      if (connectedSubject && extractId(p.subjectId) === connectedSubject._id) {
+        return true;
+      }
+      return (p.subject || p.curriculum || "").toLowerCase() === subjLower;
+    })
     .slice(0, 3);
 
   const programSlugOrId = program.slug || program._id;
@@ -232,7 +295,16 @@ export default function ProgramDetailPage() {
                 <span>All programs</span>
               </Link>
               <span>/</span>
-              <span className="text-slate-600">{subjectLabel}</span>
+              {subjectHref ? (
+                <Link
+                  href={subjectHref}
+                  className="text-slate-600 hover:text-[#0A5C4C] transition-colors font-semibold"
+                >
+                  {subjectLabel}
+                </Link>
+              ) : (
+                <span className="text-slate-600">{subjectLabel}</span>
+              )}
               <span>/</span>
               <span className="text-slate-800 font-bold truncate">
                 {program.title}
@@ -264,9 +336,19 @@ export default function ProgramDetailPage() {
                       <div className="w-10 h-10 rounded-2xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center shadow-xs">
                         <IconComponent className="w-5 h-5" />
                       </div>
-                      <span className="px-3 py-1 rounded-full bg-[#EAF5F2] text-[#0A5C4C] text-xs font-bold font-mono tracking-wide uppercase">
-                        {subjectLabel}
-                      </span>
+                      {subjectHref ? (
+                        <Link
+                          href={subjectHref}
+                          className="px-3 py-1 rounded-full bg-[#EAF5F2] hover:bg-[#d8ede7] text-[#0A5C4C] text-xs font-bold font-mono tracking-wide uppercase transition-colors inline-flex items-center gap-1"
+                        >
+                          <span>{subjectLabel}</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </Link>
+                      ) : (
+                        <span className="px-3 py-1 rounded-full bg-[#EAF5F2] text-[#0A5C4C] text-xs font-bold font-mono tracking-wide uppercase">
+                          {subjectLabel}
+                        </span>
+                      )}
                       <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
                         {gradesLabel.toLowerCase().startsWith("grade") ||
                         gradesLabel === "All Levels"
@@ -371,8 +453,12 @@ export default function ProgramDetailPage() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {matchedTutors.slice(0, 2).map((tutor) => (
-                        <TutorCard key={tutor._id} tutor={tutor} />
+                      {matchedTutors.slice(0, 4).map((tutor) => (
+                        <CompactMentorCard
+                          key={tutor._id}
+                          tutor={tutor}
+                          highlightSubject={subjectLabel}
+                        />
                       ))}
                     </div>
                   </div>
@@ -467,7 +553,7 @@ export default function ProgramDetailPage() {
                       <span>100% Tutor Match Guarantee</span>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-600 font-medium">
-                      <Sparkles className="w-4 h-4 text-[#0A5C4C] shrink-0" />
+                      <Award className="w-4 h-4 text-[#0A5C4C] shrink-0" />
                       <span>School homework &amp; quiz aligned</span>
                     </div>
                   </div>

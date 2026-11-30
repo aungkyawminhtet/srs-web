@@ -69,25 +69,25 @@ export function ProgramsSection() {
 
         {/* Delivery Formats Cards (1:1 vs Small Group) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-[#EAF5F2] rounded-3xl p-8 border border-[#CCE8E0] flex flex-col justify-between">
+          <div className="bg-[#EAF5F2] dark:bg-[#112627] rounded-3xl p-8 border border-[#CCE8E0] dark:border-emerald-400/25 flex flex-col justify-between">
             <div>
               <div className="w-12 h-12 rounded-2xl bg-[#0A5C4C] text-white flex items-center justify-center mb-6 shadow-xs">
                 <User className="w-6 h-6" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 mb-2 font-display">
+              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mb-2 font-display">
                 One-to-one tutoring
               </h3>
-              <p className="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">
+              <p className="text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
                 100% personalized attention with a dedicated tutor matched to your student’s strengths, learning style, and goals. Flexible weekly scheduling with unlimited session recordings.
               </p>
             </div>
-            <div className="flex items-center justify-between pt-4 border-t border-[#CCE8E0]/70">
-              <span className="text-sm font-bold text-[#0A5C4C]">
+            <div className="flex items-center justify-between pt-4 border-t border-[#CCE8E0]/70 dark:border-emerald-400/20">
+              <span className="text-sm font-bold text-[#0A5C4C] dark:text-emerald-300">
                 From $45 / lesson
               </span>
               <Link
                 href="/tutors"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0A5C4C] hover:text-[#08483b] group"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0A5C4C] dark:text-emerald-300 hover:text-[#08483b] dark:hover:text-emerald-200 group"
               >
                 <span>Find a 1:1 mentor</span>
                 <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -95,25 +95,25 @@ export function ProgramsSection() {
             </div>
           </div>
 
-          <div className="bg-[#FEF6E9] rounded-3xl p-8 border border-[#F8E2C1] flex flex-col justify-between">
+          <div className="bg-[#FEF6E9] dark:bg-[#241e14] rounded-3xl p-8 border border-[#F8E2C1] dark:border-amber-400/25 flex flex-col justify-between">
             <div>
               <div className="w-12 h-12 rounded-2xl bg-[#D97706] text-white flex items-center justify-center mb-6 shadow-xs">
                 <Users className="w-6 h-6" />
               </div>
-              <h3 className="text-2xl font-black text-slate-900 mb-2 font-display">
+              <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mb-2 font-display">
                 Small-group learning
               </h3>
-              <p className="text-slate-700 text-sm sm:text-base leading-relaxed mb-6">
+              <p className="text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
                 Dynamic, interactive sessions with 3 to 5 peers. Perfect for collaborative problem-solving, SAT/ACT study cohorts, and lively book discussions led by an expert teacher.
               </p>
             </div>
-            <div className="flex items-center justify-between pt-4 border-t border-[#F8E2C1]/70">
-              <span className="text-sm font-bold text-amber-800">
+            <div className="flex items-center justify-between pt-4 border-t border-[#F8E2C1]/70 dark:border-amber-400/20">
+              <span className="text-sm font-bold text-amber-800 dark:text-amber-300">
                 From $28 / lesson
               </span>
               <Link
                 href="/programs"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-800 hover:text-amber-900 group"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-800 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-200 group"
               >
                 <span>View cohort schedule</span>
                 <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

@@ -8,6 +8,7 @@ export interface SubjectPayload {
   description: string;
   category?: string;
   programId?: string;
+  programIds?: string[];
   gradeLevel?: string;
   color?: string;
   icon?: string;

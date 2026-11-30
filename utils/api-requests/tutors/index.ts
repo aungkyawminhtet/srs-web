@@ -4,12 +4,15 @@ import type { TutorItem } from "@/lib/api/types";
 export interface TutorPayload {
   name: string;
   email?: string;
+  password?: string;
   title?: string;
   role?: string;
   subject?: string;
   bio?: string;
   avatar?: string;
   specialization?: string[];
+  programIds?: string[];
+  subjectIds?: string[];
   education?: string;
   languages?: string[];
   gradeRange?: string;

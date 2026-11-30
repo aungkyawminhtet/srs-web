@@ -32,10 +32,11 @@ export function QueryProvider({ children }: QueryProviderProps) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 0,
-            gcTime: 1000 * 60 * 10,
-            refetchOnWindowFocus: true,
-            refetchOnMount: "always",
+            staleTime: 1000 * 60 * 2, // 2 minutes fresh cache for instant page switches
+            gcTime: 1000 * 60 * 15, // Keep inactive queries in memory for 15 minutes
+            refetchOnWindowFocus: false,
+            refetchOnMount: true, // Uses cached data instantly when fresh
+            refetchOnReconnect: true,
             retry: 1,
           },
         },
@@ -79,8 +80,13 @@ export function QueryProvider({ children }: QueryProviderProps) {
       return;
     }
     const channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
-    channel.onmessage = () => {
-      queryClient.invalidateQueries();
+    channel.onmessage = (event) => {
+      const resource = event.data?.resource;
+      if (resource && typeof resource === "string") {
+        queryClient.invalidateQueries({ queryKey: [resource] });
+      } else {
+        queryClient.invalidateQueries();
+      }
     };
     return () => {
       channel.close();

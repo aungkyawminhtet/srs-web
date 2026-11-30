@@ -4,10 +4,13 @@ import type { AssignmentItem } from "@/lib/api/types";
 export interface AssignmentPayload {
   studentId?: string;
   courseId?: string;
+  programId?: string;
   course?: string;
   courseTitle: string;
   title: string;
+  topic?: string;
   description?: string;
+  referenceUrl?: string;
   maxPoints?: number;
   dueDate: string;
   advisorName?: string;
@@ -21,9 +24,15 @@ export interface AssignmentPayload {
 export interface SubmitWorkPayload {
   studentId?: string;
   studentName?: string;
+  studentEmail?: string;
   submissionLink?: string;
   submissionAttachment?: string;
   submissionNotes?: string;
+}
+
+export interface GradeSubmissionPayload {
+  score: string;
+  feedback?: string;
 }
 
 /**
@@ -96,6 +105,22 @@ export async function submitAssignment(
 ): Promise<AssignmentItem> {
   const response = await apiRequest(token).post<{ con: boolean; data: AssignmentItem }>(
     `/assignments/${id}/submit`,
+    data
+  );
+  return response.data.data;
+}
+
+/**
+ * Grade & return a single student's submission
+ */
+export async function gradeAssignmentSubmission(
+  assignmentId: string,
+  submissionId: string,
+  data: GradeSubmissionPayload,
+  token?: string | null
+): Promise<AssignmentItem> {
+  const response = await apiRequest(token).patch<{ con: boolean; data: AssignmentItem }>(
+    `/assignments/${assignmentId}/submissions/${submissionId}/grade`,
     data
   );
   return response.data.data;

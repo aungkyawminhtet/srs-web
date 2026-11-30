@@ -112,16 +112,33 @@ export interface ProgramItem {
   title: string;
   slug: string;
   subject: string;
+  subjectId?: string;
+  subjectIds?: string[];
   category: string;
   description: string;
+  headline?: string;
+  overview?: string;
+  duration?: string;
+  scheduleOptions?: string;
+  iconName?: string;
   tutorName: string;
   tutorRole?: string;
   tutorAvatar?: string;
+  tutorId?: string;
+  instructorIds?: string[];
   lessonsCount: number;
   price: number;
   priceCurrency: string;
   level: string;
   features: string[];
+  syllabus?: Array<{
+    moduleNumber?: number;
+    title: string;
+    desc?: string;
+    description?: string;
+    hours?: number;
+    topics?: string[];
+  }>;
   progress?: number;
   isActive: boolean;
 }

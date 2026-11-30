@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { BookOpen, Search, ExternalLink, Edit2 } from "lucide-react";
+import { BookOpen, ExternalLink, Edit2, Users, FileCheck2 } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useProgramsQuery } from "@/hooks/api";
+import { useInstructorScope } from "@/hooks/useInstructorScope";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/shared/TablePagination";
 import {
@@ -22,22 +22,28 @@ import {
   FilterSelect,
 } from "@/components/shared/TableToolbar";
 
+const extractId = (val: any): string => {
+  if (!val) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "object" && val._id) return String(val._id);
+  return "";
+};
+
 export default function InstructorCoursesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
 
-  const { data: dbPrograms, isLoading } = useProgramsQuery();
-  const programs = dbPrograms ?? [];
+  const { myPrograms, myEnrollments, isLoading } = useInstructorScope();
 
   const subjectOptions = useMemo(() => {
-    const subs = programs
+    const subs = myPrograms
       .map((p) => p.subject || p.curriculum)
       .filter((s): s is string => Boolean(s));
     return Array.from(new Set(subs));
-  }, [programs]);
+  }, [myPrograms]);
 
   const filtered = useMemo(() => {
-    return programs.filter((p) => {
+    return myPrograms.filter((p) => {
       const subj = p.subject || p.curriculum || "General";
       if (subjectFilter !== "all" && subj !== subjectFilter) {
         return false;
@@ -52,24 +58,27 @@ export default function InstructorCoursesPage() {
       }
       return true;
     });
-  }, [programs, subjectFilter, searchQuery]);
+  }, [myPrograms, subjectFilter, searchQuery]);
 
   const pagination = usePagination(filtered, 50);
   const hasActiveFilters = Boolean(searchQuery.trim()) || subjectFilter !== "all";
 
   return (
     <div className="space-y-6 pb-12 font-sans">
-      {/* Clean Single-Line Header */}
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
-          Courses
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] tracking-tight font-display">
+            My Courses
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Programs connected to your instructor profile.
+          </p>
+        </div>
         <span className="text-xs font-semibold text-slate-500">
-          {programs.length} {programs.length === 1 ? "course" : "courses"}
+          {myPrograms.length} {myPrograms.length === 1 ? "course" : "courses"}
         </span>
       </div>
 
-      {/* Full-Width Courses Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <TableToolbar
           search={
@@ -102,20 +111,20 @@ export default function InstructorCoursesPage() {
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Course</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subject</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Students</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Grades</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Format</TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">Modules</TableHead>
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-slate-100 text-xs">
               {isLoading ? (
-                Array.from({ length: 3 }).map((_, idx) => (
+                Array.from({ length: 2 }).map((_, idx) => (
                   <TableRow key={idx}>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-48" /></TableCell>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-24 rounded-md" /></TableCell>
+                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-12" /></TableCell>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></TableCell>
                     <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-12" /></TableCell>
                     <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-24 ml-auto rounded-lg" /></TableCell>
                   </TableRow>
@@ -125,7 +134,10 @@ export default function InstructorCoursesPage() {
                   <TableCell colSpan={6} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <BookOpen className="w-8 h-8 text-slate-300" />
-                      <p className="text-sm font-bold text-slate-700">No courses found</p>
+                      <p className="text-sm font-bold text-slate-700">No courses assigned yet</p>
+                      <p className="text-xs text-slate-400">
+                        Courses connected to your instructor account by Admin will appear here.
+                      </p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -134,6 +146,11 @@ export default function InstructorCoursesPage() {
                   const subj = prog.subject || prog.curriculum || "General";
                   const grades = prog.gradeLevel || prog.level || "All Levels";
                   const modulesCount = prog.syllabus?.length || 0;
+                  const enrolledCount = myEnrollments.filter(
+                    (e) =>
+                      extractId(e.programId) === prog._id ||
+                      e.programTitle?.toLowerCase() === prog.title.toLowerCase()
+                  ).length;
 
                   return (
                     <TableRow key={prog._id} className="hover:bg-slate-50/60 transition-colors">
@@ -162,12 +179,15 @@ export default function InstructorCoursesPage() {
                         </Badge>
                       </TableCell>
 
-                      <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
-                        {grades}
+                      <TableCell className="py-3.5 px-4">
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                          <Users className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{enrolledCount}</span>
+                        </span>
                       </TableCell>
 
-                      <TableCell className="py-3.5 px-4 text-slate-600">
-                        {prog.format || "One-to-one"}
+                      <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
+                        {grades}
                       </TableCell>
 
                       <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
@@ -183,6 +203,13 @@ export default function InstructorCoursesPage() {
                             title="Open Public Page"
                           >
                             <ExternalLink className="w-4 h-4" />
+                          </Link>
+                          <Link
+                            href="/instructor/assignments"
+                            className="p-1.5 hover:bg-emerald-50 rounded-lg text-[#0A5C4C] transition-colors"
+                            title="Classwork & Assignments"
+                          >
+                            <FileCheck2 className="w-4 h-4" />
                           </Link>
                           <Link
                             href={`/instructor/courses/${prog._id}`}

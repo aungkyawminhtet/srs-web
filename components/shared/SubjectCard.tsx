@@ -8,7 +8,7 @@ import {
   Target, 
   GraduationCap, 
   Dna,
-  Sparkles,
+  Award,
   ArrowUpRight 
 } from "lucide-react";
 
@@ -20,7 +20,8 @@ const iconMap: Record<string, React.ElementType> = {
   Target,
   GraduationCap,
   Dna,
-  Sparkles,
+  Award,
+  Sparkles: Award,
 };
 
 export interface UnifiedSubjectDisplay {

@@ -7,8 +7,10 @@ import {
   updateAssignment,
   deleteAssignment,
   submitAssignment,
+  gradeAssignmentSubmission,
   AssignmentPayload,
   SubmitWorkPayload,
+  GradeSubmissionPayload,
 } from "@/utils/api-requests/assignments";
 import { broadcastDbSync } from "@/providers/QueryProvider";
 import { queryKeys } from "./queryKeys";
@@ -79,6 +81,29 @@ export function useSubmitAssignmentMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.my });
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.detail(variables.id) });
+      broadcastDbSync("assignments");
+    },
+  });
+}
+
+export function useGradeSubmissionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      assignmentId,
+      submissionId,
+      payload,
+    }: {
+      assignmentId: string;
+      submissionId: string;
+      payload: GradeSubmissionPayload;
+    }) => gradeAssignmentSubmission(assignmentId, submissionId, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.assignments.my });
+      queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.assignments.detail(variables.assignmentId),
+      });
       broadcastDbSync("assignments");
     },
   });

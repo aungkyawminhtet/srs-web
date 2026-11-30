@@ -5,6 +5,8 @@ export interface ProgramPayload {
   title: string;
   slug?: string;
   subject?: string;
+  subjectId?: string;
+  subjectIds?: string[];
   curriculum?: string;
   category?: string;
   gradeLevel?: string;
@@ -25,6 +27,7 @@ export interface ProgramPayload {
   tutorRole?: string;
   tutorAvatar?: string;
   tutorId?: string;
+  instructorIds?: string[];
   lessonsCount?: number;
   subjectsCount?: number;
   features?: string[];
@@ -36,6 +39,7 @@ export interface ProgramPayload {
     desc?: string;
     description?: string;
     hours?: number;
+    topics?: string[];
   }[];
 }
 

@@ -13,10 +13,11 @@ import {
   User,
   Phone,
   BookOpen,
+  ArrowLeft,
   ArrowRight,
   AlertCircle,
   CheckCircle2,
-  Sparkles,
+  Award,
   ShieldCheck,
 } from "lucide-react";
 import { useRegisterMutation } from "@/hooks/api";
@@ -139,7 +140,18 @@ function RegisterContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBFBFA] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FBFBFA] flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative">
+      {/* Back to Client Website Button */}
+      <div className="absolute top-5 left-5 sm:top-7 sm:left-8">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 text-xs font-bold text-slate-700 hover:text-[#0A5C4C] shadow-2xs transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#0A5C4C]" />
+          <span>Back to Website</span>
+        </Link>
+      </div>
+
       {/* Top Brand Logo & Header */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
@@ -399,7 +411,7 @@ function RegisterContent() {
               <span>Safe &amp; Encrypted</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <Award className="w-3.5 h-3.5 text-amber-500" />
               <span>Free Consultation Included</span>
             </div>
           </div>

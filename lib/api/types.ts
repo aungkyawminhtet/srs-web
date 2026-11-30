@@ -43,6 +43,8 @@ export interface ProgramItem {
   title: string;
   slug?: string;
   subject?: string;
+  subjectId?: string | { _id: string; name?: string; code?: string };
+  subjectIds?: Array<string | { _id: string; name?: string; code?: string }>;
   curriculum?: string;
   category?: string;
   gradeLevel?: string;
@@ -64,6 +66,7 @@ export interface ProgramItem {
   tutorRole?: string;
   tutorAvatar?: string;
   tutorId?: string;
+  instructorIds?: Array<string | { _id: string; name?: string }>;
   lessonsCount?: number;
   subjectsCount?: number;
   features?: string[];
@@ -75,6 +78,7 @@ export interface ProgramItem {
     desc?: string;
     description?: string;
     hours?: number;
+    topics?: string[];
   }[];
   createdAt?: string;
   updatedAt?: string;
@@ -88,6 +92,7 @@ export interface SubjectItem {
   description: string;
   category?: string;
   programId?: string | { _id: string; title: string };
+  programIds?: Array<string | { _id: string; title?: string; slug?: string }>;
   programTitle?: string;
   gradeLevel?: string;
   color?: string;
@@ -106,6 +111,7 @@ export interface SubjectPayload {
   description: string;
   category?: string;
   programId?: string;
+  programIds?: string[];
   gradeLevel?: string;
   color?: string;
   icon?: string;
@@ -124,6 +130,9 @@ export interface TutorItem {
   bio?: string;
   avatar?: string;
   specialization?: string[];
+  programIds?: Array<string | { _id: string; title?: string; slug?: string }>;
+  subjectIds?: Array<string | { _id: string; name?: string; code?: string }>;
+  userId?: string;
   education?: string;
   languages?: string[];
   gradeRange?: string;
@@ -162,6 +171,8 @@ export interface EnrollmentItem {
 export interface ScheduleItem {
   _id: string;
   studentId?: string;
+  programId?: string | { _id: string; title?: string };
+  tutorId?: string | { _id: string; name?: string };
   courseCode: string;
   courseTitle: string;
   dayIndex?: number;
@@ -183,10 +194,13 @@ export interface AssignmentItem {
   _id: string;
   studentId?: string;
   courseId?: string;
+  programId?: string;
   course?: string;
   courseTitle: string;
   title: string;
+  topic?: string;
   description?: string;
+  referenceUrl?: string;
   meta?: string;
   maxPoints?: number;
   dueDate: string;
@@ -201,11 +215,14 @@ export interface AssignmentItem {
   feedback?: string;
   submissions?: Array<{
     _id?: string;
+    studentId?: string;
     studentName: string;
+    studentEmail?: string;
     reportLink?: string;
     reportFileUrl?: string;
     notes?: string;
     submittedAt?: string;
+    gradedAt?: string;
     status?: "submitted" | "reviewed";
     score?: string;
     feedback?: string;

@@ -7,7 +7,7 @@ import { Navbar } from "@/components/home/Navbar";
 import { Footer } from "@/components/home/Footer";
 import { ConsultationBanner } from "@/components/shared/ConsultationBanner";
 import { ProgramCard } from "@/components/shared/ProgramCard";
-import { TutorCard } from "@/components/shared/TutorCard";
+import { CompactMentorCard } from "@/components/shared/CompactMentorCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useSubjectDetailQuery,
@@ -24,7 +24,7 @@ import {
   Dna,
   FlaskConical,
   GraduationCap,
-  Sparkles,
+  Award,
   Target,
   TrendingUp,
   AlertCircle,
@@ -39,7 +39,8 @@ const iconMap: Record<string, React.ElementType> = {
   GraduationCap,
   TrendingUp,
   Dna,
-  Sparkles,
+  Award,
+  Sparkles: Award,
 };
 
 export default function SubjectDetailPage() {
@@ -107,23 +108,55 @@ export default function SubjectDetailPage() {
   const subKey = subjectTitle.toLowerCase();
   const codeKey = (subject.code || "").toLowerCase();
 
-  // Live programs matching this subject
+  const extractId = (val: any): string => {
+    if (!val) return "";
+    if (typeof val === "string") return val;
+    if (typeof val === "object" && val._id) return String(val._id);
+    return "";
+  };
+
+  const explicitProgramIds = new Set(
+    [
+      ...(subject.programIds || []).map(extractId),
+      extractId(subject.programId),
+    ].filter(Boolean)
+  );
+
+  // Live programs connected to this subject (relational IDs + legacy name match)
   const subjectPrograms = (allPrograms ?? []).filter((p) => {
+    if (explicitProgramIds.has(p._id)) return true;
+    if (extractId(p.subjectId) === subject._id) return true;
+    if ((p.subjectIds || []).some((sid) => extractId(sid) === subject._id)) return true;
+
     const pSub = (p.subject || p.curriculum || "").toLowerCase();
-    return (
-      pSub === subKey ||
-      pSub.includes(subKey) ||
-      subKey.includes(pSub) ||
-      (codeKey && pSub.includes(codeKey))
+    return Boolean(
+      pSub &&
+        (pSub === subKey ||
+          pSub.includes(subKey) ||
+          subKey.includes(pSub) ||
+          (codeKey && pSub === codeKey))
     );
   });
 
-  // Live tutors matching this subject
+  const subjectProgramIds = new Set(subjectPrograms.map((p) => p._id));
+  const programInstructorIds = new Set(
+    subjectPrograms.flatMap((p) =>
+      [extractId(p.tutorId), ...(p.instructorIds || []).map(extractId)].filter(Boolean)
+    )
+  );
+
+  // Live instructors connected to this subject or its programs
   const specializedTutors = (allTutors ?? []).filter((t) => {
+    if ((t.subjectIds || []).some((sid) => extractId(sid) === subject._id)) return true;
+    if ((t.programIds || []).some((pid) => subjectProgramIds.has(extractId(pid)))) {
+      return true;
+    }
+    if (programInstructorIds.has(t._id)) return true;
+
     const specs = t.specialization || (t.subject ? [t.subject] : []);
     return specs.some((s) => {
       const sl = s.toLowerCase();
-      return sl.includes(subKey) || subKey.includes(sl) || (codeKey && sl.includes(codeKey));
+      return sl.includes(subKey) || subKey.includes(sl) || (codeKey && sl === codeKey);
     });
   });
 
@@ -300,9 +333,13 @@ export default function SubjectDetailPage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {specializedTutors.map((tutor) => (
-                  <TutorCard key={tutor._id} tutor={tutor} />
+                  <CompactMentorCard
+                    key={tutor._id}
+                    tutor={tutor}
+                    highlightSubject={subjectTitle}
+                  />
                 ))}
               </div>
             </div>

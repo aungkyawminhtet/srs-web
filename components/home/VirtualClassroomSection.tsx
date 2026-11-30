@@ -1,6 +1,6 @@
 import React from "react";
 import Image from "next/image";
-import { Check, Mic, Video, Share2, PenTool, Eraser, Type, Sparkles } from "lucide-react";
+import { Check, Mic, Video, Share2, PenTool, Eraser, Type, Award } from "lucide-react";
 
 export function VirtualClassroomSection() {
   return (
@@ -125,7 +125,7 @@ export function VirtualClassroomSection() {
           {/* Right: Pitch & Benefits */}
           <div className="lg:col-span-5 flex flex-col items-start">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold tracking-wider uppercase mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Award className="w-3.5 h-3.5" />
               <span>The Virtual Classroom Experience</span>
             </div>
 

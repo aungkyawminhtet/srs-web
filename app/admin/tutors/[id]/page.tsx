@@ -6,12 +6,13 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, AlertCircle, Mail, Phone, Star, ExternalLink } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { useTutorDetailQuery } from "@/hooks/api";
+import { useTutorDetailQuery, useProgramsQuery } from "@/hooks/api";
 
 export default function AdminTutorDetailPage() {
   const params = useParams();
   const tutorId = (params?.id as string) || "";
   const { data: tutor, isLoading } = useTutorDetailQuery(tutorId);
+  const { data: dbPrograms } = useProgramsQuery({ all: "true" });
 
   if (isLoading) {
     return (
@@ -138,7 +139,7 @@ export default function AdminTutorDetailPage() {
         {specs.length > 0 && (
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-              Subjects
+              Connected Subjects
             </div>
             <div className="flex flex-wrap gap-2">
               {specs.map((s, idx) => (
@@ -153,6 +154,43 @@ export default function AdminTutorDetailPage() {
             </div>
           </div>
         )}
+
+        {(() => {
+          const explicitIds = new Set(
+            (tutor.programIds || []).map((p: any) =>
+              typeof p === "string" ? p : p?._id ? String(p._id) : ""
+            )
+          );
+          const connectedProgs = (dbPrograms || []).filter(
+            (p) =>
+              explicitIds.has(p._id) ||
+              p.tutorId === tutor._id ||
+              (p.instructorIds || []).some(
+                (iid: any) => (typeof iid === "string" ? iid : iid?._id) === tutor._id
+              )
+          );
+          if (connectedProgs.length === 0) return null;
+          return (
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                Connected Programs
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {connectedProgs.map((prog) => (
+                  <Link
+                    key={prog._id}
+                    href={`/programs/${prog.slug || prog._id}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-800 hover:text-[#0A5C4C] border border-slate-200 text-xs font-semibold transition-colors"
+                  >
+                    <span>{prog.title}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
