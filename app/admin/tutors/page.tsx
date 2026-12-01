@@ -487,7 +487,7 @@ export default function AdminTutorsPage() {
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`tutor-skel-${idx}`}>

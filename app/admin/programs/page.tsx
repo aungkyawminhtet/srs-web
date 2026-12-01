@@ -135,24 +135,31 @@ const buildDefaultOutcomes = (subjectLabel: string): string[] => [
   "Regular progress checkpoints shared with families",
 ];
 
-const buildDefaultSyllabus = (subjectLabel: string): SyllabusModuleFormItem[] => [
+const buildDefaultSyllabus = (
+  subjectLabel: string,
+): SyllabusModuleFormItem[] => [
   {
     title: "Diagnostic & Core Foundations",
     description: `Assess current strengths in ${subjectLabel} and establish clear learning milestones.`,
     hours: 4,
-    topicsText: "Baseline skill check & goal setting\nCore concept review & confidence building",
+    topicsText:
+      "Baseline skill check & goal setting\nCore concept review & confidence building",
   },
   {
     title: "Guided Practice & Application",
-    description: "Work through progressively challenging problems with real-time mentor feedback.",
+    description:
+      "Work through progressively challenging problems with real-time mentor feedback.",
     hours: 6,
-    topicsText: "Step-by-step problem solving strategies\nSchool coursework & assignment alignment",
+    topicsText:
+      "Step-by-step problem solving strategies\nSchool coursework & assignment alignment",
   },
   {
     title: "Mastery & Independent Fluency",
-    description: "Synthesize concepts and prepare confidently for quizzes, projects, and exams.",
+    description:
+      "Synthesize concepts and prepare confidently for quizzes, projects, and exams.",
     hours: 6,
-    topicsText: "Independent application & review\nMilestone assessment & next-step roadmap",
+    topicsText:
+      "Independent application & review\nMilestone assessment & next-step roadmap",
   },
 ];
 
@@ -164,7 +171,9 @@ export default function AdminProgramsPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   // Live database queries & mutations
-  const { data: dbPrograms, isLoading: isProgramsLoading } = useProgramsQuery({ all: "true" });
+  const { data: dbPrograms, isLoading: isProgramsLoading } = useProgramsQuery({
+    all: "true",
+  });
   const { data: dbSubjects } = useSubjectsQuery();
   const { data: dbTutors } = useTutorsQuery({ all: "true" });
   const createMutation = useCreateProgramMutation();
@@ -209,34 +218,37 @@ export default function AdminProgramsPage() {
         p.status === "draft"
           ? "Draft"
           : p.status === "archived" || p.isActive === false
-          ? "Archived"
-          : "Published";
+            ? "Archived"
+            : "Published";
       const priceVal =
         p.priceText ||
         (p.tuitionFee
           ? `$${p.tuitionFee}/month`
           : p.price
-          ? `$${p.price}/month`
-          : "$240/month");
+            ? `$${p.price}/month`
+            : "$240/month");
 
       const subjName = p.subject || p.curriculum || "General";
       const directSubjId = extractId(p.subjectId);
       const matchedSubjDoc =
         (dbSubjects || []).find((s) => s._id === directSubjId) ||
         (dbSubjects || []).find(
-          (s) => (s.name || s.title || "").toLowerCase() === subjName.toLowerCase()
+          (s) =>
+            (s.name || s.title || "").toLowerCase() === subjName.toLowerCase(),
         );
 
       // Collect connected instructors from both Program.instructorIds and Tutor.programIds
-      const fromProgIds = (p.instructorIds || []).map(extractId).filter(Boolean);
+      const fromProgIds = (p.instructorIds || [])
+        .map(extractId)
+        .filter(Boolean);
       const leadId = extractId(p.tutorId);
       const fromTutors = (dbTutors || [])
         .filter((t) =>
-          (t.programIds || []).some((pid) => extractId(pid) === p._id)
+          (t.programIds || []).some((pid) => extractId(pid) === p._id),
         )
         .map((t) => t._id);
       const mergedInstructorIds = Array.from(
-        new Set([...fromProgIds, ...(leadId ? [leadId] : []), ...fromTutors])
+        new Set([...fromProgIds, ...(leadId ? [leadId] : []), ...fromTutors]),
       );
 
       const savedFeatures =
@@ -251,7 +263,10 @@ export default function AdminProgramsPage() {
               const topicsArr =
                 m.topics && m.topics.length > 0
                   ? m.topics
-                  : [desc || "Guided concept walkthrough", "Interactive practice & feedback"];
+                  : [
+                      desc || "Guided concept walkthrough",
+                      "Interactive practice & feedback",
+                    ];
               return {
                 title: m.title || `Module ${idx + 1}`,
                 description: desc,
@@ -273,7 +288,8 @@ export default function AdminProgramsPage() {
         price: priceVal,
         duration: durationVal,
         lessonsCount: lessonsVal,
-        scheduleOptions: p.scheduleOptions || "Flexible weekday & weekend slots",
+        scheduleOptions:
+          p.scheduleOptions || "Flexible weekday & weekend slots",
         iconName: p.iconName || "BookOpen",
         promise: p.description || "",
         overview: p.overview || p.description || "",
@@ -291,10 +307,15 @@ export default function AdminProgramsPage() {
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
-  const [formState, setFormState] = useState<AdminProgramFormState>(() => makeBlankForm());
+  const [formState, setFormState] = useState<AdminProgramFormState>(() =>
+    makeBlankForm(),
+  );
 
-  const [viewingProgram, setViewingProgram] = useState<AdminProgramRow | null>(null);
-  const [deletingProgram, setDeletingProgram] = useState<AdminProgramRow | null>(null);
+  const [viewingProgram, setViewingProgram] = useState<AdminProgramRow | null>(
+    null,
+  );
+  const [deletingProgram, setDeletingProgram] =
+    useState<AdminProgramRow | null>(null);
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -339,7 +360,7 @@ export default function AdminProgramsPage() {
       }));
     } else {
       const byName = (dbSubjects || []).find(
-        (s) => (s.name || s.title || "").toLowerCase() === val.toLowerCase()
+        (s) => (s.name || s.title || "").toLowerCase() === val.toLowerCase(),
       );
       setFormState((prev) => ({
         ...prev,
@@ -370,7 +391,9 @@ export default function AdminProgramsPage() {
 
     setFormError(null);
     const numericFee = parsePriceNumber(formState.price);
-    const cleanedFeatures = formState.features.map((f) => f.trim()).filter(Boolean);
+    const cleanedFeatures = formState.features
+      .map((f) => f.trim())
+      .filter(Boolean);
     const cleanedSyllabus = formState.syllabus
       .filter((m) => m.title.trim() || m.description.trim())
       .map((m, idx) => ({
@@ -393,7 +416,9 @@ export default function AdminProgramsPage() {
     const payload = {
       title: formState.name.trim(),
       headline: formState.headline.trim(),
-      subject: formState.subjectId ? formState.subject : formState.subject || "General",
+      subject: formState.subjectId
+        ? formState.subject
+        : formState.subject || "General",
       subjectId: formState.subjectId || "",
       subjectIds: formState.subjectId ? [formState.subjectId] : [],
       curriculum: formState.subject,
@@ -419,8 +444,8 @@ export default function AdminProgramsPage() {
         formState.state === "Published"
           ? ("active" as const)
           : formState.state === "Draft"
-          ? ("draft" as const)
-          : ("archived" as const),
+            ? ("draft" as const)
+            : ("archived" as const),
       isActive: formState.state === "Published",
     };
 
@@ -455,7 +480,10 @@ export default function AdminProgramsPage() {
   const filteredPrograms = programs.filter((p) => {
     if (selectedTab === "published" && p.state !== "Published") return false;
     if (selectedTab === "drafts" && p.state !== "Draft") return false;
-    if (subjectFilter !== "all" && p.subject.toLowerCase() !== subjectFilter.toLowerCase()) {
+    if (
+      subjectFilter !== "all" &&
+      p.subject.toLowerCase() !== subjectFilter.toLowerCase()
+    ) {
       return false;
     }
     if (searchQuery) {
@@ -471,7 +499,9 @@ export default function AdminProgramsPage() {
 
   const pagination = usePagination(filteredPrograms, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || selectedTab !== "all" || subjectFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    selectedTab !== "all" ||
+    subjectFilter !== "all";
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   const subjectSelectOptions = useMemo(() => {
@@ -482,8 +512,8 @@ export default function AdminProgramsPage() {
     const fallbackOpts = BASE_SUBJECT_OPTIONS.filter(
       (name) =>
         !(dbSubjects || []).some(
-          (s) => (s.name || s.title || "").toLowerCase() === name.toLowerCase()
-        )
+          (s) => (s.name || s.title || "").toLowerCase() === name.toLowerCase(),
+        ),
     ).map((name) => ({ value: name, label: name }));
     return [{ value: "none", label: "None" }, ...dbOpts, ...fallbackOpts];
   }, [dbSubjects]);
@@ -505,7 +535,8 @@ export default function AdminProgramsPage() {
             Programs
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage full program detail pages, curriculum modules, connected subjects, and course mentors.
+            Manage full program detail pages, curriculum modules, connected
+            subjects, and course mentors.
           </p>
         </div>
 
@@ -591,16 +622,30 @@ export default function AdminProgramsPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program &amp; Outline</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Connected Subject</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Mentors</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Grades</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Pricing</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Status</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Program &amp; Outline
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Connected Subject
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Mentors
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Grades
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Pricing
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Status
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {isProgramsLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`prog-skeleton-${idx}`}>
@@ -613,12 +658,24 @@ export default function AdminProgramsPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-6 w-24 rounded-md" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
-                    <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-20 ml-auto rounded-lg" /></TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-6 w-24 rounded-md" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-right">
+                      <Skeleton className="h-7 w-20 ml-auto rounded-lg" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : filteredPrograms.length === 0 ? (
@@ -626,16 +683,22 @@ export default function AdminProgramsPage() {
                   <TableCell colSpan={7} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <BookOpen className="w-8 h-8 text-slate-300" />
-                      <p className="text-sm font-bold text-slate-700">No programs found</p>
+                      <p className="text-sm font-bold text-slate-700">
+                        No programs found
+                      </p>
                       <p className="text-xs text-slate-400">
-                        Click &quot;Add Program&quot; above to create your first program pathway.
+                        Click &quot;Add Program&quot; above to create your first
+                        program pathway.
                       </p>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 pagination.pageItems.map((program) => (
-                  <TableRow key={program.id} className="hover:bg-slate-50/60 transition-colors">
+                  <TableRow
+                    key={program.id}
+                    className="hover:bg-slate-50/60 transition-colors"
+                  >
                     <TableCell className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         <div className="w-14 h-10 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 relative">
@@ -661,7 +724,8 @@ export default function AdminProgramsPage() {
                             {program.name}
                           </Link>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            {program.delivery} · {program.syllabus.length} modules
+                            {program.delivery} · {program.syllabus.length}{" "}
+                            modules
                           </div>
                         </div>
                       </div>
@@ -702,7 +766,9 @@ export default function AdminProgramsPage() {
                       >
                         <span
                           className={`w-1.5 h-1.5 rounded-full ${
-                            program.state === "Published" ? "bg-emerald-600" : "bg-amber-600"
+                            program.state === "Published"
+                              ? "bg-emerald-600"
+                              : "bg-amber-600"
                           }`}
                         />
                         {program.state}
@@ -776,13 +842,19 @@ export default function AdminProgramsPage() {
 
             <div className="mb-5 pr-8">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] font-mono">
-                {formMode === "edit" ? "Manage Program Detail Page" : "Curriculum Builder"}
+                {formMode === "edit"
+                  ? "Manage Program Detail Page"
+                  : "Curriculum Builder"}
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-[#0B1E2B] font-display mt-0.5">
-                {formMode === "edit" ? `Edit ${formState.name}` : "Create New Program"}
+                {formMode === "edit"
+                  ? `Edit ${formState.name}`
+                  : "Create New Program"}
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Every field below controls what learners see on the public program detail page (overview, summary sidebar, outcomes, curriculum breakdown, and mentors).
+                Every field below controls what learners see on the public
+                program detail page (overview, summary sidebar, outcomes,
+                curriculum breakdown, and mentors).
               </p>
             </div>
 
@@ -802,7 +874,9 @@ export default function AdminProgramsPage() {
                 <ImageUploadField
                   label="Course Cover Banner / Thumbnail"
                   value={formState.thumbnail}
-                  onChange={(url) => setFormState({ ...formState, thumbnail: url })}
+                  onChange={(url) =>
+                    setFormState({ ...formState, thumbnail: url })
+                  }
                   folder="programs"
                   aspectRatio="banner"
                   helperText="16:9 banner displayed at top of program detail page."
@@ -817,7 +891,9 @@ export default function AdminProgramsPage() {
                       type="text"
                       required
                       value={formState.name}
-                      onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, name: e.target.value })
+                      }
                       placeholder="e.g. Database Systems"
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
@@ -830,7 +906,9 @@ export default function AdminProgramsPage() {
                     <input
                       type="text"
                       value={formState.headline}
-                      onChange={(e) => setFormState({ ...formState, headline: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, headline: e.target.value })
+                      }
                       placeholder="e.g. Relational modeling, SQL queries, indexing, and real-world schema design"
                       className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
@@ -845,8 +923,8 @@ export default function AdminProgramsPage() {
                         formState.subjectId
                           ? formState.subjectId
                           : formState.subject && formState.subject !== "General"
-                          ? formState.subject
-                          : "none"
+                            ? formState.subject
+                            : "none"
                       }
                       onChange={handleSubjectSelect}
                       options={
@@ -856,7 +934,7 @@ export default function AdminProgramsPage() {
                             (formState.subjectId ||
                               (formState.subject !== "General"
                                 ? formState.subject
-                                : "none"))
+                                : "none")),
                         )
                           ? subjectSelectOptions
                           : [
@@ -878,10 +956,12 @@ export default function AdminProgramsPage() {
                     </label>
                     <FormSelect
                       value={formState.grades}
-                      onChange={(val) => setFormState({ ...formState, grades: val })}
-                      options={Array.from(new Set([formState.grades, ...GRADE_OPTIONS])).map(
-                        (g) => ({ value: g, label: g })
-                      )}
+                      onChange={(val) =>
+                        setFormState({ ...formState, grades: val })
+                      }
+                      options={Array.from(
+                        new Set([formState.grades, ...GRADE_OPTIONS]),
+                      ).map((g) => ({ value: g, label: g }))}
                     />
                   </div>
 
@@ -891,7 +971,9 @@ export default function AdminProgramsPage() {
                     </label>
                     <FormSelect
                       value={formState.iconName}
-                      onChange={(val) => setFormState({ ...formState, iconName: val })}
+                      onChange={(val) =>
+                        setFormState({ ...formState, iconName: val })
+                      }
                       options={ICON_OPTIONS}
                     />
                   </div>
@@ -909,7 +991,10 @@ export default function AdminProgramsPage() {
                         })
                       }
                       options={[
-                        { value: "Published", label: "Published (Live on Website)" },
+                        {
+                          value: "Published",
+                          label: "Published (Live on Website)",
+                        },
                         { value: "Draft", label: "Draft (Hidden)" },
                         { value: "Archived", label: "Archived" },
                       ]}
@@ -932,7 +1017,9 @@ export default function AdminProgramsPage() {
                     <input
                       type="text"
                       value={formState.price}
-                      onChange={(e) => setFormState({ ...formState, price: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, price: e.target.value })
+                      }
                       placeholder="$240/month"
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
@@ -945,7 +1032,9 @@ export default function AdminProgramsPage() {
                     <input
                       type="text"
                       value={formState.duration}
-                      onChange={(e) => setFormState({ ...formState, duration: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({ ...formState, duration: e.target.value })
+                      }
                       placeholder="60 min"
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
@@ -961,7 +1050,10 @@ export default function AdminProgramsPage() {
                       max={100}
                       value={formState.lessonsCount}
                       onChange={(e) =>
-                        setFormState({ ...formState, lessonsCount: Number(e.target.value) })
+                        setFormState({
+                          ...formState,
+                          lessonsCount: Number(e.target.value),
+                        })
                       }
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
@@ -973,10 +1065,12 @@ export default function AdminProgramsPage() {
                     </label>
                     <FormSelect
                       value={formState.format}
-                      onChange={(val) => setFormState({ ...formState, format: val })}
-                      options={Array.from(new Set([formState.format, ...FORMAT_OPTIONS])).map(
-                        (f) => ({ value: f, label: f })
-                      )}
+                      onChange={(val) =>
+                        setFormState({ ...formState, format: val })
+                      }
+                      options={Array.from(
+                        new Set([formState.format, ...FORMAT_OPTIONS]),
+                      ).map((f) => ({ value: f, label: f }))}
                     />
                   </div>
 
@@ -988,7 +1082,10 @@ export default function AdminProgramsPage() {
                       type="text"
                       value={formState.scheduleOptions}
                       onChange={(e) =>
-                        setFormState({ ...formState, scheduleOptions: e.target.value })
+                        setFormState({
+                          ...formState,
+                          scheduleOptions: e.target.value,
+                        })
                       }
                       placeholder="Flexible weekday & weekend slots"
                       className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
@@ -1000,7 +1097,8 @@ export default function AdminProgramsPage() {
               {/* 3. Overview & What Students Will Master */}
               <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-slate-50/70 border border-slate-200/80">
                 <div className="font-extrabold text-slate-800 uppercase tracking-wider text-[11px] font-mono">
-                  3. Overview &amp; Learning Outcomes (&quot;What students will master&quot;)
+                  3. Overview &amp; Learning Outcomes (&quot;What students will
+                  master&quot;)
                 </div>
 
                 <div>
@@ -1010,7 +1108,9 @@ export default function AdminProgramsPage() {
                   <textarea
                     rows={2}
                     value={formState.promise}
-                    onChange={(e) => setFormState({ ...formState, promise: e.target.value })}
+                    onChange={(e) =>
+                      setFormState({ ...formState, promise: e.target.value })
+                    }
                     placeholder="Concise 1–2 sentence summary shown on program cards..."
                     className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -1023,7 +1123,9 @@ export default function AdminProgramsPage() {
                   <textarea
                     rows={3}
                     value={formState.overview}
-                    onChange={(e) => setFormState({ ...formState, overview: e.target.value })}
+                    onChange={(e) =>
+                      setFormState({ ...formState, overview: e.target.value })
+                    }
                     placeholder="Detailed paragraph shown at the top of the Program Detail page..."
                     className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -1068,7 +1170,9 @@ export default function AdminProgramsPage() {
                           onClick={() =>
                             setFormState({
                               ...formState,
-                              features: formState.features.filter((_, i) => i !== idx),
+                              features: formState.features.filter(
+                                (_, i) => i !== idx,
+                              ),
                             })
                           }
                           className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer"
@@ -1127,7 +1231,9 @@ export default function AdminProgramsPage() {
                           onClick={() =>
                             setFormState({
                               ...formState,
-                              syllabus: formState.syllabus.filter((_, i) => i !== idx),
+                              syllabus: formState.syllabus.filter(
+                                (_, i) => i !== idx,
+                              ),
                             })
                           }
                           className="text-slate-400 hover:text-rose-600 p-1 rounded cursor-pointer"
@@ -1147,7 +1253,10 @@ export default function AdminProgramsPage() {
                             value={mod.title}
                             onChange={(e) => {
                               const next = [...formState.syllabus];
-                              next[idx] = { ...next[idx], title: e.target.value };
+                              next[idx] = {
+                                ...next[idx],
+                                title: e.target.value,
+                              };
                               setFormState({ ...formState, syllabus: next });
                             }}
                             placeholder="e.g. Relational Algebra & SQL Foundations"
@@ -1166,7 +1275,9 @@ export default function AdminProgramsPage() {
                               const next = [...formState.syllabus];
                               next[idx] = {
                                 ...next[idx],
-                                hours: e.target.value ? Number(e.target.value) : undefined,
+                                hours: e.target.value
+                                  ? Number(e.target.value)
+                                  : undefined,
                               };
                               setFormState({ ...formState, syllabus: next });
                             }}
@@ -1185,7 +1296,10 @@ export default function AdminProgramsPage() {
                           value={mod.description}
                           onChange={(e) => {
                             const next = [...formState.syllabus];
-                            next[idx] = { ...next[idx], description: e.target.value };
+                            next[idx] = {
+                              ...next[idx],
+                              description: e.target.value,
+                            };
                             setFormState({ ...formState, syllabus: next });
                           }}
                           placeholder="Short description shown when accordion expands..."
@@ -1202,10 +1316,15 @@ export default function AdminProgramsPage() {
                           value={mod.topicsText}
                           onChange={(e) => {
                             const next = [...formState.syllabus];
-                            next[idx] = { ...next[idx], topicsText: e.target.value };
+                            next[idx] = {
+                              ...next[idx],
+                              topicsText: e.target.value,
+                            };
                             setFormState({ ...formState, syllabus: next });
                           }}
-                          placeholder={"ER diagrams & normalization\nJOIN queries & indexing"}
+                          placeholder={
+                            "ER diagrams & normalization\nJOIN queries & indexing"
+                          }
                           className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
                         />
                       </div>
@@ -1248,7 +1367,11 @@ export default function AdminProgramsPage() {
                   className="px-5 py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{formMode === "edit" ? "Save Program Details" : "Create Program"}</span>
+                  <span>
+                    {formMode === "edit"
+                      ? "Save Program Details"
+                      : "Create Program"}
+                  </span>
                 </button>
               </div>
             </form>
@@ -1287,7 +1410,8 @@ export default function AdminProgramsPage() {
                 {viewingProgram.grades}
               </span>
               <span className="font-semibold text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded">
-                {viewingProgram.syllabus.length} modules · {viewingProgram.mentorsCount} mentors
+                {viewingProgram.syllabus.length} modules ·{" "}
+                {viewingProgram.mentorsCount} mentors
               </span>
             </div>
 
@@ -1314,7 +1438,9 @@ export default function AdminProgramsPage() {
               </div>
               <div className="flex justify-between text-slate-600">
                 <span className="font-semibold text-slate-500">Tuition:</span>
-                <span className="font-bold text-slate-900">{viewingProgram.price}</span>
+                <span className="font-bold text-slate-900">
+                  {viewingProgram.price}
+                </span>
               </div>
             </div>
 
@@ -1359,10 +1485,14 @@ export default function AdminProgramsPage() {
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Delete Program</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              Delete Program
+            </h3>
             <p className="text-xs text-slate-500 mt-1">
               Are you sure you want to delete{" "}
-              <strong className="text-slate-800">{deletingProgram.name}</strong>? This removes the course pathway from MongoDB and unlinks connected subjects and instructors.
+              <strong className="text-slate-800">{deletingProgram.name}</strong>
+              ? This removes the course pathway from MongoDB and unlinks
+              connected subjects and instructors.
             </p>
 
             <div className="flex items-center justify-center gap-3 mt-6">

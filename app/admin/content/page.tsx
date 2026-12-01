@@ -40,7 +40,8 @@ const INITIAL_RESOURCES: ResourceItem[] = [
     type: "Worksheet",
     version: "v1.2",
     state: "Published",
-    instructions: "Show your steps. Check each solution by substituting it into the equation.",
+    instructions:
+      "Show your steps. Check each solution by substituting it into the equation.",
   },
   {
     id: "RES-032",
@@ -129,7 +130,9 @@ export default function AdminContentPage() {
 
   const pagination = usePagination(filteredResources, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || typeFilter !== "all" || stateFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    typeFilter !== "all" ||
+    stateFilter !== "all";
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -250,18 +253,33 @@ export default function AdminContentPage() {
           <Table className="w-full text-left text-xs">
             <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
               <TableRow>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Resource</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Type</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Version</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">State</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Resource
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Program
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Type
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Version
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  State
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+            <TableBody className="divide-y divide-slate-700">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center text-slate-400">
+                  <TableCell
+                    colSpan={6}
+                    className="py-12 text-center text-slate-400"
+                  >
                     <div className="flex flex-col items-center gap-2">
                       <BookOpen className="w-7 h-7 text-slate-300" />
                       <span>No resources match your filters.</span>
@@ -272,7 +290,9 @@ export default function AdminContentPage() {
                 pagination.pageItems.map((item) => (
                   <TableRow key={item.id} className="hover:bg-slate-50/70">
                     <TableCell className="py-3.5 px-4">
-                      <div className="font-bold text-[#0B1E2B]">{item.name}</div>
+                      <div className="font-bold text-[#0B1E2B]">
+                        {item.name}
+                      </div>
                       <div className="text-[11px] text-slate-400 mt-0.5">
                         {item.id} · {item.tutor}
                       </div>
@@ -280,7 +300,9 @@ export default function AdminContentPage() {
                     <TableCell className="py-3.5 px-4 text-slate-700 font-medium">
                       {item.program}
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">{item.type}</TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {item.type}
+                    </TableCell>
                     <TableCell className="py-3.5 px-4 text-slate-500 font-mono">
                       {item.version}
                     </TableCell>
@@ -291,8 +313,8 @@ export default function AdminContentPage() {
                           item.state === "Published"
                             ? "bg-emerald-100 text-emerald-800"
                             : item.state === "In review"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-slate-100 text-slate-700"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-slate-100 text-slate-700"
                         }`}
                       >
                         {item.state}
@@ -311,7 +333,9 @@ export default function AdminContentPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setResources((prev) => prev.filter((r) => r.id !== item.id))
+                            setResources((prev) =>
+                              prev.filter((r) => r.id !== item.id),
+                            )
                           }
                           className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 cursor-pointer"
                           title="Delete"
@@ -348,7 +372,9 @@ export default function AdminContentPage() {
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="text-[11px] font-mono text-slate-400">{viewingItem.id}</div>
+            <div className="text-[11px] font-mono text-slate-400">
+              {viewingItem.id}
+            </div>
             <h3 className="text-lg font-black text-[#0B1E2B] font-display mt-0.5">
               {viewingItem.name}
             </h3>
@@ -376,7 +402,9 @@ export default function AdminContentPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl relative">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-lg font-black text-[#0B1E2B] font-display">Add Resource</h3>
+              <h3 className="text-lg font-black text-[#0B1E2B] font-display">
+                Add Resource
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsAddOpen(false)}
@@ -387,7 +415,9 @@ export default function AdminContentPage() {
             </div>
             <form onSubmit={handleAdd} className="space-y-3 text-xs">
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Resource Title *</label>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Resource Title *
+                </label>
                 <input
                   type="text"
                   required
@@ -398,16 +428,22 @@ export default function AdminContentPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Program</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Program
+                  </label>
                   <input
                     type="text"
                     value={form.program}
-                    onChange={(e) => setForm({ ...form, program: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, program: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Type</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Type
+                  </label>
                   <FormSelect
                     value={form.type}
                     onChange={(val) =>
@@ -424,11 +460,15 @@ export default function AdminContentPage() {
                 </div>
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Instructions</label>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Instructions
+                </label>
                 <textarea
                   rows={3}
                   value={form.instructions}
-                  onChange={(e) => setForm({ ...form, instructions: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, instructions: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                 />
               </div>

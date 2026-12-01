@@ -39,7 +39,8 @@ const AUDIT_EVENTS: AuditEventItem[] = [
     actor: "Jamie Lee",
     category: "Permissions",
     result: "Updated",
-    details: "Granted Families & Lessons management access for November onboarding.",
+    details:
+      "Granted Families & Lessons management access for November onboarding.",
   },
   {
     id: "EVT-281105-028",
@@ -49,7 +50,8 @@ const AUDIT_EVENTS: AuditEventItem[] = [
     actor: "Sofia Diaz",
     category: "Scheduling",
     result: "Blocked",
-    details: "Validation prevented tutor buffer overlap on Thursday 5:30 PM slot.",
+    details:
+      "Validation prevented tutor buffer overlap on Thursday 5:30 PM slot.",
   },
   {
     id: "EVT-281105-024",
@@ -59,7 +61,8 @@ const AUDIT_EVENTS: AuditEventItem[] = [
     actor: "Lin Chen",
     category: "Content",
     result: "Delivered",
-    details: "Session progress and practice summary delivered to guardian portal.",
+    details:
+      "Session progress and practice summary delivered to guardian portal.",
   },
   {
     id: "EVT-281105-020",
@@ -69,7 +72,8 @@ const AUDIT_EVENTS: AuditEventItem[] = [
     actor: "Morgan Reed",
     category: "Billing",
     result: "Pending",
-    details: "Payment receipt uploaded and queued for administrator verification.",
+    details:
+      "Payment receipt uploaded and queued for administrator verification.",
   },
 ];
 
@@ -81,7 +85,8 @@ export default function AdminActivityHistoryPage() {
 
   const filteredEvents = useMemo(() => {
     return AUDIT_EVENTS.filter((item) => {
-      if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
+      if (categoryFilter !== "all" && item.category !== categoryFilter)
+        return false;
       if (resultFilter !== "all" && item.result !== resultFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -98,7 +103,9 @@ export default function AdminActivityHistoryPage() {
 
   const pagination = usePagination(filteredEvents, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || categoryFilter !== "all" || resultFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    categoryFilter !== "all" ||
+    resultFilter !== "all";
 
   return (
     <div className="space-y-6 pb-12 font-sans">
@@ -132,7 +139,11 @@ export default function AdminActivityHistoryPage() {
             Completed Changes
           </div>
           <div className="text-2xl font-black text-[#0A5C4C] mt-1 font-display">
-            {AUDIT_EVENTS.filter((e) => e.result === "Updated" || e.result === "Delivered").length}
+            {
+              AUDIT_EVENTS.filter(
+                (e) => e.result === "Updated" || e.result === "Delivered",
+              ).length
+            }
           </div>
         </div>
 
@@ -193,18 +204,33 @@ export default function AdminActivityHistoryPage() {
           <Table className="w-full text-left text-xs">
             <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
               <TableRow>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Time</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Event &amp; Record</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Category</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Actor</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Result</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Time
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Event &amp; Record
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Category
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Actor
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Result
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+            <TableBody className="divide-y divide-slate-700">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={6}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No audit events match your filters.
                   </TableCell>
                 </TableRow>
@@ -215,12 +241,16 @@ export default function AdminActivityHistoryPage() {
                       {item.time}
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
-                      <div className="font-bold text-[#0B1E2B]">{item.event}</div>
+                      <div className="font-bold text-[#0B1E2B]">
+                        {item.event}
+                      </div>
                       <div className="text-[11px] text-slate-400 mt-0.5">
                         {item.id} · {item.record}
                       </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">{item.category}</TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {item.category}
+                    </TableCell>
                     <TableCell className="py-3.5 px-4 text-slate-700 font-medium">
                       {item.actor}
                     </TableCell>
@@ -228,11 +258,12 @@ export default function AdminActivityHistoryPage() {
                       <Badge
                         variant="secondary"
                         className={`border-none font-semibold text-[11px] ${
-                          item.result === "Updated" || item.result === "Delivered"
+                          item.result === "Updated" ||
+                          item.result === "Delivered"
                             ? "bg-emerald-100 text-emerald-800"
                             : item.result === "Blocked"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                              ? "bg-rose-100 text-rose-800"
+                              : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {item.result}

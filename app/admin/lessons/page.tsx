@@ -98,7 +98,9 @@ export default function AdminLessonsPage() {
 
   const [viewingLesson, setViewingLesson] = useState<ScheduleItem | null>(null);
   const [editingLesson, setEditingLesson] = useState<ScheduleItem | null>(null);
-  const [deletingLesson, setDeletingLesson] = useState<ScheduleItem | null>(null);
+  const [deletingLesson, setDeletingLesson] = useState<ScheduleItem | null>(
+    null,
+  );
 
   const showNotice = (msg: string) => {
     setNotice(msg);
@@ -153,7 +155,10 @@ export default function AdminLessonsPage() {
         startTime: createForm.startTime,
         endTime: createForm.endTime,
         startHour: parseHour(createForm.startTime, 9),
-        durationHours: computeDuration(createForm.startTime, createForm.endTime),
+        durationHours: computeDuration(
+          createForm.startTime,
+          createForm.endTime,
+        ),
         section: createForm.section.trim() || "1",
         teachingType: createForm.teachingType,
         buildingRoom: createForm.buildingRoom.trim() || "Online Room",
@@ -185,8 +190,9 @@ export default function AdminLessonsPage() {
 
     setFormError(null);
     const dayObj =
-      DAYS_OPTIONS.find((d) => d.index === Number(editingLesson.dayIndex || 1)) ||
-      DAYS_OPTIONS[0];
+      DAYS_OPTIONS.find(
+        (d) => d.index === Number(editingLesson.dayIndex || 1),
+      ) || DAYS_OPTIONS[0];
 
     try {
       await updateMutation.mutateAsync({
@@ -201,7 +207,7 @@ export default function AdminLessonsPage() {
           startHour: parseHour(editingLesson.startTime, 9),
           durationHours: computeDuration(
             editingLesson.startTime,
-            editingLesson.endTime
+            editingLesson.endTime,
           ),
           section: editingLesson.section,
           teachingType: editingLesson.teachingType === "LAB" ? "LAB" : "LECT",
@@ -316,7 +322,10 @@ export default function AdminLessonsPage() {
             onChange={setDayFilter}
             options={[
               { value: "all", label: "All Days" },
-              ...DAYS_OPTIONS.map((d) => ({ value: String(d.index), label: d.label })),
+              ...DAYS_OPTIONS.map((d) => ({
+                value: String(d.index),
+                label: d.label,
+              })),
             ]}
           />
           <FilterSelect
@@ -335,15 +344,27 @@ export default function AdminLessonsPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Lesson</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Day &amp; Time</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Tutor</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Room</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Type</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Lesson
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Day &amp; Time
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Tutor
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Room
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Type
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`lesson-skel-${idx}`}>
@@ -351,10 +372,18 @@ export default function AdminLessonsPage() {
                       <Skeleton className="h-4 w-48 mb-1.5" />
                       <Skeleton className="h-3 w-24" />
                     </TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-32" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-28" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-28" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
                     <TableCell className="py-3.5 px-4 text-right">
                       <div className="flex justify-end gap-1.5">
                         <Skeleton className="h-7 w-7 rounded-lg" />
@@ -370,11 +399,13 @@ export default function AdminLessonsPage() {
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <Calendar className="w-8 h-8 text-slate-300" />
                       <p className="text-sm font-bold text-slate-700">
-                        {lessons.length === 0 ? "No lessons scheduled yet" : "No lessons match your filters"}
+                        {lessons.length === 0
+                          ? "No lessons scheduled yet"
+                          : "No lessons match your filters"}
                       </p>
                       <p className="text-xs text-slate-400">
                         {lessons.length === 0
-                          ? "Click \"Add Lesson\" to create a scheduled class session."
+                          ? 'Click "Add Lesson" to create a scheduled class session.'
                           : "Try adjusting your search or filter selections."}
                       </p>
                     </div>
@@ -382,7 +413,10 @@ export default function AdminLessonsPage() {
                 </TableRow>
               ) : (
                 pagination.pageItems.map((item) => (
-                  <TableRow key={item._id} className="hover:bg-slate-50/60 transition-colors">
+                  <TableRow
+                    key={item._id}
+                    className="hover:bg-slate-50/60 transition-colors"
+                  >
                     <TableCell className="py-3.5 px-4">
                       <div className="font-bold text-slate-900 text-sm">
                         {item.courseTitle}
@@ -436,7 +470,10 @@ export default function AdminLessonsPage() {
                           type="button"
                           onClick={() => {
                             setFormError(null);
-                            setEditingLesson({ ...item, dayIndex: item.dayIndex || 1 });
+                            setEditingLesson({
+                              ...item,
+                              dayIndex: item.dayIndex || 1,
+                            });
                           }}
                           className="p-1.5 hover:bg-emerald-50 rounded-lg text-emerald-700 transition-colors cursor-pointer"
                           title="Edit Lesson"
@@ -503,7 +540,12 @@ export default function AdminLessonsPage() {
                     type="text"
                     required
                     value={createForm.courseCode}
-                    onChange={(e) => setCreateForm({ ...createForm, courseCode: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        courseCode: e.target.value,
+                      })
+                    }
                     placeholder="e.g. MATH-101"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -517,7 +559,12 @@ export default function AdminLessonsPage() {
                     type="text"
                     required
                     value={createForm.courseTitle}
-                    onChange={(e) => setCreateForm({ ...createForm, courseTitle: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        courseTitle: e.target.value,
+                      })
+                    }
                     placeholder="e.g. Algebra I Foundations"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -526,30 +573,48 @@ export default function AdminLessonsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Day</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Day
+                  </label>
                   <FormSelect
                     value={String(createForm.dayIndex)}
-                    onChange={(val) => setCreateForm({ ...createForm, dayIndex: Number(val) })}
-                    options={DAYS_OPTIONS.map((d) => ({ value: String(d.index), label: d.label }))}
+                    onChange={(val) =>
+                      setCreateForm({ ...createForm, dayIndex: Number(val) })
+                    }
+                    options={DAYS_OPTIONS.map((d) => ({
+                      value: String(d.index),
+                      label: d.label,
+                    }))}
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Start Time</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Start Time
+                  </label>
                   <input
                     type="time"
                     value={createForm.startTime}
-                    onChange={(e) => setCreateForm({ ...createForm, startTime: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        startTime: e.target.value,
+                      })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">End Time</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    End Time
+                  </label>
                   <input
                     type="time"
                     value={createForm.endTime}
-                    onChange={(e) => setCreateForm({ ...createForm, endTime: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, endTime: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -557,12 +622,19 @@ export default function AdminLessonsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Tutor</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Tutor
+                  </label>
                   <input
                     type="text"
                     list="tutor-names-list"
                     value={createForm.tutorName}
-                    onChange={(e) => setCreateForm({ ...createForm, tutorName: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        tutorName: e.target.value,
+                      })
+                    }
                     placeholder="Select or type tutor name"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -574,29 +646,42 @@ export default function AdminLessonsPage() {
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Room / Classroom</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Room / Classroom
+                  </label>
                   <input
                     type="text"
                     value={createForm.buildingRoom}
-                    onChange={(e) => setCreateForm({ ...createForm, buildingRoom: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        buildingRoom: e.target.value,
+                      })
+                    }
                     placeholder="e.g. Room S1 202"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Section</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Section
+                  </label>
                   <input
                     type="text"
                     value={createForm.section}
-                    onChange={(e) => setCreateForm({ ...createForm, section: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, section: e.target.value })
+                    }
                     placeholder="1"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Type</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Type
+                  </label>
                   <FormSelect
                     value={createForm.teachingType}
                     onChange={(val) =>
@@ -666,7 +751,9 @@ export default function AdminLessonsPage() {
             <div className="mt-4 pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-700">
               <div className="flex items-center gap-2.5">
                 <Calendar className="w-4 h-4 text-[#0A5C4C]" />
-                <span>{getDayName(viewingLesson.dayIndex, viewingLesson.dayLabel)}</span>
+                <span>
+                  {getDayName(viewingLesson.dayIndex, viewingLesson.dayLabel)}
+                </span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-[#0A5C4C]" />
@@ -731,7 +818,10 @@ export default function AdminLessonsPage() {
                     required
                     value={editingLesson.courseCode}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, courseCode: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        courseCode: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -746,7 +836,10 @@ export default function AdminLessonsPage() {
                     required
                     value={editingLesson.courseTitle}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, courseTitle: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        courseTitle: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -755,7 +848,9 @@ export default function AdminLessonsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Day</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Day
+                  </label>
                   <FormSelect
                     value={String(editingLesson.dayIndex || 1)}
                     onChange={(val) =>
@@ -764,29 +859,42 @@ export default function AdminLessonsPage() {
                         dayIndex: Number(val),
                       })
                     }
-                    options={DAYS_OPTIONS.map((d) => ({ value: String(d.index), label: d.label }))}
+                    options={DAYS_OPTIONS.map((d) => ({
+                      value: String(d.index),
+                      label: d.label,
+                    }))}
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Start Time</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Start Time
+                  </label>
                   <input
                     type="time"
                     value={editingLesson.startTime}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, startTime: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        startTime: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">End Time</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    End Time
+                  </label>
                   <input
                     type="time"
                     value={editingLesson.endTime}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, endTime: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        endTime: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -795,45 +903,64 @@ export default function AdminLessonsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Tutor</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Tutor
+                  </label>
                   <input
                     type="text"
                     value={editingLesson.tutorName || ""}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, tutorName: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        tutorName: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Room / Classroom</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Room / Classroom
+                  </label>
                   <input
                     type="text"
                     value={editingLesson.buildingRoom}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, buildingRoom: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        buildingRoom: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Section</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Section
+                  </label>
                   <input
                     type="text"
                     value={editingLesson.section}
                     onChange={(e) =>
-                      setEditingLesson({ ...editingLesson, section: e.target.value })
+                      setEditingLesson({
+                        ...editingLesson,
+                        section: e.target.value,
+                      })
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Type</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Type
+                  </label>
                   <FormSelect
-                    value={editingLesson.teachingType === "LAB" ? "LAB" : "LECT"}
+                    value={
+                      editingLesson.teachingType === "LAB" ? "LAB" : "LECT"
+                    }
                     onChange={(val) =>
                       setEditingLesson({
                         ...editingLesson,
@@ -877,10 +1004,15 @@ export default function AdminLessonsPage() {
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Delete Lesson</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              Delete Lesson
+            </h3>
             <p className="text-xs text-slate-500 mt-1">
               Are you sure you want to delete{" "}
-              <strong className="text-slate-800">{deletingLesson.courseTitle}</strong>?
+              <strong className="text-slate-800">
+                {deletingLesson.courseTitle}
+              </strong>
+              ?
             </p>
 
             <div className="flex items-center justify-center gap-3 mt-6">

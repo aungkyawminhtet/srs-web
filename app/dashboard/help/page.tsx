@@ -72,9 +72,13 @@ export default function HelpSupportPage() {
             Frequently Asked Questions
           </h2>
 
-          <Accordion className="divide-y divide-slate-100">
+          <Accordion className="divide-y divide-slate-700">
             {FAQS.map((faq, idx) => (
-              <AccordionItem key={idx} value={`faq-${idx}`} className="border-none">
+              <AccordionItem
+                key={idx}
+                value={`faq-${idx}`}
+                className="border-none"
+              >
                 <AccordionTrigger className="py-3.5 text-xs sm:text-sm font-bold text-slate-800 hover:no-underline cursor-pointer">
                   {faq.q}
                 </AccordionTrigger>
@@ -99,7 +103,8 @@ export default function HelpSupportPage() {
                 <span>Request submitted</span>
               </div>
               <p>
-                Our support team will follow up{studentEmail ? ` at ${studentEmail}` : ""} shortly.
+                Our support team will follow up
+                {studentEmail ? ` at ${studentEmail}` : ""} shortly.
               </p>
               <button
                 type="button"
@@ -112,7 +117,9 @@ export default function HelpSupportPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="font-bold text-slate-700 block mb-1.5">Subject</label>
+                <label className="font-bold text-slate-700 block mb-1.5">
+                  Subject
+                </label>
                 <input
                   type="text"
                   required
@@ -124,7 +131,9 @@ export default function HelpSupportPage() {
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1.5">Message</label>
+                <label className="font-bold text-slate-700 block mb-1.5">
+                  Message
+                </label>
                 <textarea
                   rows={4}
                   required

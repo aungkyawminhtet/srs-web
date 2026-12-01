@@ -67,11 +67,13 @@ export default function AdminAttendancePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [programFilter, setProgramFilter] = useState("all");
   const [reportFilter, setReportFilter] = useState("all");
-  const [viewingLearner, setViewingLearner] = useState<LearnerAttendanceItem | null>(null);
+  const [viewingLearner, setViewingLearner] =
+    useState<LearnerAttendanceItem | null>(null);
 
   const filteredLearners = useMemo(() => {
     return LEARNERS.filter((item) => {
-      if (programFilter !== "all" && item.program !== programFilter) return false;
+      if (programFilter !== "all" && item.program !== programFilter)
+        return false;
       if (reportFilter !== "all" && item.report !== reportFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -87,7 +89,9 @@ export default function AdminAttendancePage() {
 
   const pagination = usePagination(filteredLearners, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || programFilter !== "all" || reportFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    programFilter !== "all" ||
+    reportFilter !== "all";
 
   return (
     <div className="space-y-6 pb-12 font-sans">
@@ -189,18 +193,33 @@ export default function AdminAttendancePage() {
           <Table className="w-full text-left text-xs">
             <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
               <TableRow>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Student</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program &amp; Tutor</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Attendance</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Practice Trend</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Report</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Student
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Program &amp; Tutor
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Attendance
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Practice Trend
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Report
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+            <TableBody className="divide-y divide-slate-700">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={6}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No learners match your filters.
                   </TableCell>
                 </TableRow>
@@ -227,8 +246,8 @@ export default function AdminAttendancePage() {
                           item.report === "Shared"
                             ? "bg-emerald-100 text-emerald-800"
                             : item.report === "Overdue"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                              ? "bg-rose-100 text-rose-800"
+                              : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {item.report}

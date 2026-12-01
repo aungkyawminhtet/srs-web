@@ -178,19 +178,36 @@ export default function AdminWebsiteContentPage() {
           <Table className="w-full text-left text-xs">
             <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
               <TableRow>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Page</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Route</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Locale</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Version</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">State</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Edited By</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Action</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Page
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Route
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Locale
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Version
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  State
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Edited By
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Action
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+            <TableBody className="divide-y divide-slate-700">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={7}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No website pages match your filters.
                   </TableCell>
                 </TableRow>
@@ -221,7 +238,9 @@ export default function AdminWebsiteContentPage() {
                         {p.state}
                       </Badge>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">{p.editedBy}</TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {p.editedBy}
+                    </TableCell>
                     <TableCell className="py-3.5 px-4 text-right">
                       <Link
                         href={p.route}

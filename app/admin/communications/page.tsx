@@ -93,7 +93,9 @@ export default function AdminCommunicationsPage() {
 
   const pagination = usePagination(filteredMessages, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || channelFilter !== "all" || statusFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    channelFilter !== "all" ||
+    statusFilter !== "all";
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,18 +215,33 @@ export default function AdminCommunicationsPage() {
           <Table className="w-full text-left text-xs">
             <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
               <TableRow>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Message</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Recipient</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Channel</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Sent At</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Status</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Message
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Recipient
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Channel
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Sent At
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Status
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+            <TableBody className="divide-y divide-slate-700">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={6}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No messages match your filters.
                   </TableCell>
                 </TableRow>
@@ -232,12 +249,22 @@ export default function AdminCommunicationsPage() {
                 pagination.pageItems.map((m) => (
                   <TableRow key={m.id} className="hover:bg-slate-50/80">
                     <TableCell className="py-3.5 px-4">
-                      <div className="font-bold text-[#0B1E2B]">{m.subject}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">{m.id}</div>
+                      <div className="font-bold text-[#0B1E2B]">
+                        {m.subject}
+                      </div>
+                      <div className="text-[11px] text-slate-400 font-mono">
+                        {m.id}
+                      </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-700">{m.recipient}</TableCell>
-                    <TableCell className="py-3.5 px-4 font-medium text-slate-700">{m.channel}</TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">{m.sentAt}</TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-700">
+                      {m.recipient}
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 font-medium text-slate-700">
+                      {m.channel}
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {m.sentAt}
+                    </TableCell>
                     <TableCell className="py-3.5 px-4">
                       <Badge
                         variant="secondary"
@@ -245,8 +272,8 @@ export default function AdminCommunicationsPage() {
                           m.status === "Delivered"
                             ? "bg-emerald-100 text-emerald-800"
                             : m.status === "Bounced"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                              ? "bg-rose-100 text-rose-800"
+                              : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {m.status}
@@ -296,7 +323,9 @@ export default function AdminCommunicationsPage() {
             <h3 className="text-lg font-black text-[#0B1E2B] font-display mt-0.5">
               {viewingMsg.subject}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">To: {viewingMsg.recipient}</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              To: {viewingMsg.recipient}
+            </p>
             <p className="text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100 mt-4 leading-relaxed">
               {viewingMsg.body}
             </p>
@@ -318,7 +347,9 @@ export default function AdminCommunicationsPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl relative">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-lg font-black text-[#0B1E2B] font-display">New Message</h3>
+              <h3 className="text-lg font-black text-[#0B1E2B] font-display">
+                New Message
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsComposeOpen(false)}
@@ -329,13 +360,18 @@ export default function AdminCommunicationsPage() {
             </div>
             <form onSubmit={handleSend} className="space-y-3 text-xs">
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Recipient *</label>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Recipient *
+                </label>
                 <input
                   type="text"
                   required
                   value={composeForm.recipient}
                   onChange={(e) =>
-                    setComposeForm({ ...composeForm, recipient: e.target.value })
+                    setComposeForm({
+                      ...composeForm,
+                      recipient: e.target.value,
+                    })
                   }
                   placeholder="e.g. All Guardians or May Thant"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
@@ -343,20 +379,27 @@ export default function AdminCommunicationsPage() {
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-2">
-                  <label className="font-bold text-slate-700 block mb-1">Subject *</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Subject *
+                  </label>
                   <input
                     type="text"
                     required
                     value={composeForm.subject}
                     onChange={(e) =>
-                      setComposeForm({ ...composeForm, subject: e.target.value })
+                      setComposeForm({
+                        ...composeForm,
+                        subject: e.target.value,
+                      })
                     }
                     placeholder="Subject line"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Channel</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Channel
+                  </label>
                   <FormSelect
                     value={composeForm.channel}
                     onChange={(val) =>
@@ -374,11 +417,15 @@ export default function AdminCommunicationsPage() {
                 </div>
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Message</label>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Message
+                </label>
                 <textarea
                   rows={4}
                   value={composeForm.body}
-                  onChange={(e) => setComposeForm({ ...composeForm, body: e.target.value })}
+                  onChange={(e) =>
+                    setComposeForm({ ...composeForm, body: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                 />
               </div>

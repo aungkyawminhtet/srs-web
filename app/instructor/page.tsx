@@ -35,16 +35,13 @@ const DAY_NAMES: Record<number, string> = {
 };
 
 export default function InstructorDashboardPage() {
-  const {
-    myPrograms,
-    mySchedules,
-    myAssignments,
-    myEnrollments,
-    isLoading,
-  } = useInstructorScope();
+  const { myPrograms, mySchedules, myAssignments, myEnrollments, isLoading } =
+    useInstructorScope();
 
   const uniqueStudentsCount = new Set(
-    myEnrollments.map((e) => (e.studentEmail || String(e.studentId || "")).toLowerCase())
+    myEnrollments.map((e) =>
+      (e.studentEmail || String(e.studentId || "")).toLowerCase(),
+    ),
   ).size;
 
   const kpis = [
@@ -147,7 +144,9 @@ export default function InstructorDashboardPage() {
             No programs connected to your instructor account yet
           </div>
           <p className="mt-1 text-slate-500">
-            Once an administrator connects your account to a Program in Admin → Tutors, your courses, schedules, enrolled students, and assignments will appear here automatically.
+            Once an administrator connects your account to a Program in Admin →
+            Tutors, your courses, schedules, enrolled students, and assignments
+            will appear here automatically.
           </p>
         </div>
       )}
@@ -156,30 +155,49 @@ export default function InstructorDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0B1E2B]">My Scheduled Classes</h2>
-            <span className="text-xs text-slate-400">{mySchedules.length} total</span>
+            <h2 className="text-sm font-bold text-[#0B1E2B]">
+              My Scheduled Classes
+            </h2>
+            <span className="text-xs text-slate-400">
+              {mySchedules.length} total
+            </span>
           </div>
 
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Course</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Schedule</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Room</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Course
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Schedule
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Room
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {isLoading ? (
                 Array.from({ length: 2 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-36" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-36" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : upcomingLessons.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={3}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No scheduled classes yet.
                   </TableCell>
                 </TableRow>
@@ -187,8 +205,12 @@ export default function InstructorDashboardPage() {
                 upcomingLessons.map((les) => (
                   <TableRow key={les._id} className="hover:bg-slate-50/60">
                     <TableCell className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{les.courseTitle}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">{les.courseCode}</div>
+                      <div className="font-bold text-slate-900">
+                        {les.courseTitle}
+                      </div>
+                      <div className="text-[11px] text-slate-400 font-mono">
+                        {les.courseCode}
+                      </div>
                     </TableCell>
                     <TableCell className="py-3 px-4 text-slate-700">
                       <div className="font-semibold">
@@ -219,7 +241,9 @@ export default function InstructorDashboardPage() {
 
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0B1E2B]">Recent Assignments</h2>
+            <h2 className="text-sm font-bold text-[#0B1E2B]">
+              Recent Assignments
+            </h2>
             <Link
               href="/instructor/assignments"
               className="text-xs font-bold text-[#0A5C4C] hover:underline inline-flex items-center gap-1"
@@ -232,23 +256,38 @@ export default function InstructorDashboardPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Assignment</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Turned In</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Due</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Assignment
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Turned In
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Due
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {isLoading ? (
                 Array.from({ length: 2 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-40" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-40" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : recentAssignments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={3}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No assignments posted yet.
                   </TableCell>
                 </TableRow>

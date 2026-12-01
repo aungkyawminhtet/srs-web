@@ -23,7 +23,8 @@ function InstructorMessagesContent() {
   const searchParams = useSearchParams();
   const studentParam = searchParams ? searchParams.get("student") : null;
 
-  const { data: enrollments, isLoading: enrollmentsLoading } = useAllEnrollmentsQuery();
+  const { data: enrollments, isLoading: enrollmentsLoading } =
+    useAllEnrollmentsQuery();
   const { data: programs } = useProgramsQuery({ all: "true" });
   const { data: tutors } = useTutorsQuery({ all: "true" });
 
@@ -45,11 +46,11 @@ function InstructorMessagesContent() {
     const myTutorProfile = (tutors ?? []).find(
       (t) =>
         (authEmail && t.email?.toLowerCase() === authEmail) ||
-        t.name.toLowerCase() === authName.toLowerCase()
+        t.name.toLowerCase() === authName.toLowerCase(),
     );
 
     const myProgramIds = new Set<string>(
-      (myTutorProfile?.programIds || []).map(extractId).filter(Boolean)
+      (myTutorProfile?.programIds || []).map(extractId).filter(Boolean),
     );
     const myProgramTitles = new Set<string>();
 
@@ -57,7 +58,9 @@ function InstructorMessagesContent() {
       const linkedToMe =
         (myTutorProfile &&
           (extractId(p.tutorId) === myTutorProfile._id ||
-            (p.instructorIds || []).some((iid) => extractId(iid) === myTutorProfile._id))) ||
+            (p.instructorIds || []).some(
+              (iid) => extractId(iid) === myTutorProfile._id,
+            ))) ||
         (p.tutorName && p.tutorName.toLowerCase() === authName.toLowerCase());
       if (linkedToMe) {
         myProgramIds.add(p._id);
@@ -65,7 +68,12 @@ function InstructorMessagesContent() {
       }
     });
 
-    const instructorKey = (authEmail || myTutorProfile?.email || myTutorProfile?._id || "instructor")
+    const instructorKey = (
+      authEmail ||
+      myTutorProfile?.email ||
+      myTutorProfile?._id ||
+      "instructor"
+    )
       .toLowerCase()
       .trim();
 
@@ -87,11 +95,14 @@ function InstructorMessagesContent() {
       const belongsToMe =
         (enrProgId && myProgramIds.has(enrProgId)) ||
         (enrTitleLower && myProgramTitles.has(enrTitleLower)) ||
-        (enr.advisorName && enr.advisorName.toLowerCase() === authName.toLowerCase());
+        (enr.advisorName &&
+          enr.advisorName.toLowerCase() === authName.toLowerCase());
 
       if (!belongsToMe) continue;
 
-      const sEmail = (enr.studentEmail || String(enr.studentId || "")).toLowerCase().trim();
+      const sEmail = (enr.studentEmail || String(enr.studentId || ""))
+        .toLowerCase()
+        .trim();
       if (!sEmail) continue;
 
       const roomId = `chat:${sEmail}::${instructorKey}`;
@@ -122,7 +133,7 @@ function InstructorMessagesContent() {
       const target = studentThreads.find(
         (th) =>
           th.studentEmail.toLowerCase() === studentParam.toLowerCase() ||
-          th.studentName.toLowerCase().includes(studentParam.toLowerCase())
+          th.studentName.toLowerCase().includes(studentParam.toLowerCase()),
       );
       if (target) {
         setActiveRoomId(target.roomId);
@@ -135,7 +146,8 @@ function InstructorMessagesContent() {
   }, [studentParam, studentThreads, activeRoomId]);
 
   const activeThread =
-    studentThreads.find((th) => th.roomId === activeRoomId) || studentThreads[0];
+    studentThreads.find((th) => th.roomId === activeRoomId) ||
+    studentThreads[0];
 
   const currentUser: ChatUser = {
     name: authName,
@@ -208,7 +220,8 @@ function InstructorMessagesContent() {
             No Enrolled Students Yet
           </h2>
           <p className="text-xs sm:text-sm text-slate-500">
-            Students enrolled in your connected programs will automatically appear here for real-time chat.
+            Students enrolled in your connected programs will automatically
+            appear here for real-time chat.
           </p>
         </div>
       ) : (
@@ -228,7 +241,7 @@ function InstructorMessagesContent() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto sidebar-scroll divide-y divide-slate-100">
+            <div className="flex-1 overflow-y-auto sidebar-scroll divide-y divide-slate-700">
               {filteredThreads.map((th) => {
                 const isSelected = th.roomId === activeThread?.roomId;
                 return (
@@ -272,12 +285,16 @@ function InstructorMessagesContent() {
                     <h2 className="font-bold text-sm text-[#0B1E2B]">
                       {activeThread.studentName}
                     </h2>
-                    <Badge variant="outline" className="text-[10px] font-semibold">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-semibold"
+                    >
                       Student
                     </Badge>
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    {activeThread.courses.join(" · ") || activeThread.studentEmail}
+                    {activeThread.courses.join(" · ") ||
+                      activeThread.studentEmail}
                   </div>
                 </div>
               </div>

@@ -15,7 +15,10 @@ import {
   FileText,
   Loader2,
 } from "lucide-react";
-import type { AccountRole, StudentListItem as StudentRecord } from "@/lib/api/types";
+import type {
+  AccountRole,
+  StudentListItem as StudentRecord,
+} from "@/lib/api/types";
 import {
   useStudentsQuery,
   useCreateStudentMutation,
@@ -115,12 +118,12 @@ export default function AdminUserManagementPage() {
   const { data: nextAuthSession } = useSession();
   const stored = typeof window !== "undefined" ? getStoredAuth() : null;
   const { data: profile } = useProfileQuery(
-    typeof window !== "undefined" ? Boolean(getAuthToken()) : false
+    typeof window !== "undefined" ? Boolean(getAuthToken()) : false,
   );
 
   const activeRole =
     [profile?.role, stored?.role, nextAuthSession?.user?.role].find((r) =>
-      isAdminWorkspaceRole(r)
+      isAdminWorkspaceRole(r),
     ) || "admin";
 
   const isAdmin = activeRole === "admin" || activeRole === "owner";
@@ -132,8 +135,8 @@ export default function AdminUserManagementPage() {
   const deleteUserMutation = useDeleteStudentMutation();
 
   const users = useMemo(
-    () => ((serverUsers as unknown as StudentRecord[]) ?? []),
-    [serverUsers]
+    () => (serverUsers as unknown as StudentRecord[]) ?? [],
+    [serverUsers],
   );
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -154,7 +157,7 @@ export default function AdminUserManagementPage() {
     email: "",
     phone: "",
     grade: "Grade 8",
-    password: "student2026!",
+    password: "********",
     avatar: "",
   });
 
@@ -185,13 +188,16 @@ export default function AdminUserManagementPage() {
   const activeAdminCount = useMemo(
     () =>
       users.filter(
-        (u) => u.role === "admin" && (u.status || "active") === "active"
+        (u) => u.role === "admin" && (u.status || "active") === "active",
       ).length,
-    [users]
+    [users],
   );
 
   // --- INLINE ROLE DROPDOWN CHANGE (ADMIN ONLY) ---
-  const handleQuickRoleChange = async (user: StudentRecord, nextRole: string) => {
+  const handleQuickRoleChange = async (
+    user: StudentRecord,
+    nextRole: string,
+  ) => {
     if (!isAdmin || nextRole === user.role) return;
     setUpdatingRoleId(user._id);
     try {
@@ -203,7 +209,9 @@ export default function AdminUserManagementPage() {
       showNotice(`Updated ${user.name}'s role to ${meta.label}.`);
     } catch (err: any) {
       showError(
-        err?.response?.data?.msg || err?.message || "Failed to update account role."
+        err?.response?.data?.msg ||
+          err?.message ||
+          "Failed to update account role.",
       );
     } finally {
       setUpdatingRoleId(null);
@@ -226,7 +234,7 @@ export default function AdminUserManagementPage() {
       });
 
       showNotice(
-        `Account ${created.name} created with default Student role. Manage role anytime from the dropdown.`
+        `Account ${created.name} created with default Student role. Manage role anytime from the dropdown.`,
       );
       setIsCreateOpen(false);
       setCreateForm({
@@ -238,7 +246,9 @@ export default function AdminUserManagementPage() {
         avatar: "",
       });
     } catch (err: any) {
-      showError(err?.response?.data?.msg || err?.message || "Failed to create account.");
+      showError(
+        err?.response?.data?.msg || err?.message || "Failed to create account.",
+      );
     }
   };
 
@@ -258,7 +268,9 @@ export default function AdminUserManagementPage() {
           avatar: editingUser.avatar,
           status: editingUser.status || "active",
           ...(isAdmin ? { role: editingUser.role } : {}),
-          ...(editPassword.trim().length >= 6 ? { password: editPassword.trim() } : {}),
+          ...(editPassword.trim().length >= 6
+            ? { password: editPassword.trim() }
+            : {}),
         },
       });
       showNotice(`Updated account details for ${editingUser.name}.`);
@@ -266,7 +278,9 @@ export default function AdminUserManagementPage() {
       setEditingUser(null);
       setEditPassword("");
     } catch (err: any) {
-      showError(err?.response?.data?.msg || err?.message || "Failed to update account.");
+      showError(
+        err?.response?.data?.msg || err?.message || "Failed to update account.",
+      );
     }
   };
 
@@ -280,7 +294,9 @@ export default function AdminUserManagementPage() {
       setIsDeleteOpen(false);
       setDeletingUser(null);
     } catch (err: any) {
-      showError(err?.response?.data?.msg || err?.message || "Failed to delete account.");
+      showError(
+        err?.response?.data?.msg || err?.message || "Failed to delete account.",
+      );
     }
   };
 
@@ -318,7 +334,7 @@ export default function AdminUserManagementPage() {
     link.setAttribute("href", encodedUri);
     link.setAttribute(
       "download",
-      `registered_users_${new Date().toISOString().slice(0, 10)}.csv`
+      `registered_users_${new Date().toISOString().slice(0, 10)}.csv`,
     );
     document.body.appendChild(link);
     link.click();
@@ -472,7 +488,7 @@ export default function AdminUserManagementPage() {
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-700 text-xs">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <tr key={`skel-${i}`} className="animate-pulse">
@@ -485,11 +501,21 @@ export default function AdminUserManagementPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-8 w-40 rounded-lg" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-5 w-24 rounded" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-5 w-16 rounded-full" /></td>
-                    <td className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></td>
-                    <td className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-20 ml-auto rounded-lg" /></td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-8 w-40 rounded-lg" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-24 rounded" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <Skeleton className="h-7 w-20 ml-auto rounded-lg" />
+                    </td>
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
@@ -503,8 +529,10 @@ export default function AdminUserManagementPage() {
                   const uRole = user.role || "student";
                   const roleMeta = getAccountRoleMeta(uRole);
                   const isActive = (user.status || "active") === "active";
-                  const isSoleAdmin = uRole === "admin" && activeAdminCount <= 1;
-                  const canEditRow = isAdmin || (canManageUsers && uRole === "student");
+                  const isSoleAdmin =
+                    uRole === "admin" && activeAdminCount <= 1;
+                  const canEditRow =
+                    isAdmin || (canManageUsers && uRole === "student");
                   const canDeleteRow =
                     (isAdmin && !isSoleAdmin) ||
                     (activeRole === "coordinator" && uRole === "student");
@@ -517,7 +545,10 @@ export default function AdminUserManagementPage() {
                     .slice(0, 2);
 
                   return (
-                    <tr key={user._id} className="hover:bg-slate-50/60 transition-colors">
+                    <tr
+                      key={user._id}
+                      className="hover:bg-slate-50/60 transition-colors"
+                    >
                       {/* Account Profile */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
@@ -552,8 +583,12 @@ export default function AdminUserManagementPage() {
                             <FormSelect
                               size="sm"
                               value={uRole}
-                              disabled={updatingRoleId === user._id || isSoleAdmin}
-                              onChange={(val) => handleQuickRoleChange(user, val)}
+                              disabled={
+                                updatingRoleId === user._id || isSoleAdmin
+                              }
+                              onChange={(val) =>
+                                handleQuickRoleChange(user, val)
+                              }
                               options={ROLE_OPTIONS}
                             />
                             {updatingRoleId === user._id && (
@@ -693,7 +728,9 @@ export default function AdminUserManagementPage() {
                     Role Information &amp; Access Guide
                   </h2>
                   <p className="text-xs text-slate-500">
-                    All newly registered accounts default to <strong>Student</strong>. Administrators can reassign roles anytime using the Role dropdown.
+                    All newly registered accounts default to{" "}
+                    <strong>Student</strong>. Administrators can reassign roles
+                    anytime using the Role dropdown.
                   </p>
                 </div>
               </div>
@@ -762,15 +799,27 @@ export default function AdminUserManagementPage() {
                       <th className="py-2.5 px-3 font-bold">Content</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-700">
                     {ACCESS_MATRIX_ROWS.map((row, idx) => (
                       <tr key={idx}>
-                        <td className="py-2.5 px-3 font-bold text-slate-800">{row.capability}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{row.student}</td>
-                        <td className="py-2.5 px-3 font-bold text-[#0A5C4C]">{row.admin}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{row.coordinator}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{row.finance}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{row.content}</td>
+                        <td className="py-2.5 px-3 font-bold text-slate-800">
+                          {row.capability}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600">
+                          {row.student}
+                        </td>
+                        <td className="py-2.5 px-3 font-bold text-[#0A5C4C]">
+                          {row.admin}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-700">
+                          {row.coordinator}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-700">
+                          {row.finance}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-700">
+                          {row.content}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -801,7 +850,9 @@ export default function AdminUserManagementPage() {
                 Register New Account
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                New accounts are created with the default <strong>Student</strong> role. Administrators can change the role later using the table dropdown.
+                New accounts are created with the default{" "}
+                <strong>Student</strong> role. Administrators can change the
+                role later using the table dropdown.
               </p>
             </div>
 
@@ -809,7 +860,9 @@ export default function AdminUserManagementPage() {
               <ImageUploadField
                 label="Profile Photo"
                 value={createForm.avatar}
-                onChange={(url) => setCreateForm({ ...createForm, avatar: url })}
+                onChange={(url) =>
+                  setCreateForm({ ...createForm, avatar: url })
+                }
                 folder="students"
                 aspectRatio="circle"
                 helperText="Optional profile headshot."
@@ -824,8 +877,10 @@ export default function AdminUserManagementPage() {
                     type="text"
                     required
                     value={createForm.name}
-                    onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                    placeholder="e.g. Maya Lin"
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, name: e.target.value })
+                    }
+                    placeholder="Name"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -838,8 +893,10 @@ export default function AdminUserManagementPage() {
                     type="email"
                     required
                     value={createForm.email}
-                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                    placeholder="e.g. maya.lin@example.com"
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, email: e.target.value })
+                    }
+                    placeholder="Email"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -852,8 +909,13 @@ export default function AdminUserManagementPage() {
                   </label>
                   <FormSelect
                     value={createForm.grade}
-                    onChange={(val) => setCreateForm({ ...createForm, grade: val })}
-                    options={AVAILABLE_GRADES.map((g) => ({ value: g, label: g }))}
+                    onChange={(val) =>
+                      setCreateForm({ ...createForm, grade: val })
+                    }
+                    options={AVAILABLE_GRADES.map((g) => ({
+                      value: g,
+                      label: g,
+                    }))}
                   />
                 </div>
 
@@ -864,8 +926,10 @@ export default function AdminUserManagementPage() {
                   <input
                     type="tel"
                     value={createForm.phone}
-                    onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })}
-                    placeholder="+95 9 123456789"
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, phone: e.target.value })
+                    }
+                    placeholder="Phone"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -878,7 +942,9 @@ export default function AdminUserManagementPage() {
                 <input
                   type="text"
                   value={createForm.password}
-                  onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, password: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                 />
               </div>
@@ -928,7 +994,9 @@ export default function AdminUserManagementPage() {
               <ImageUploadField
                 label="Profile Photo"
                 value={editingUser.avatar || ""}
-                onChange={(url) => setEditingUser({ ...editingUser, avatar: url })}
+                onChange={(url) =>
+                  setEditingUser({ ...editingUser, avatar: url })
+                }
                 folder="students"
                 aspectRatio="circle"
                 helperText="Stored locally in /uploads/students."
@@ -943,7 +1011,9 @@ export default function AdminUserManagementPage() {
                     type="text"
                     required
                     value={editingUser.name}
-                    onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                    onChange={(e) =>
+                      setEditingUser({ ...editingUser, name: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -956,7 +1026,9 @@ export default function AdminUserManagementPage() {
                     type="email"
                     required
                     value={editingUser.email}
-                    onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                    onChange={(e) =>
+                      setEditingUser({ ...editingUser, email: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -971,7 +1043,10 @@ export default function AdminUserManagementPage() {
                     <FormSelect
                       value={editingUser.role || "student"}
                       onChange={(val) =>
-                        setEditingUser({ ...editingUser, role: val as AccountRole })
+                        setEditingUser({
+                          ...editingUser,
+                          role: val as AccountRole,
+                        })
                       }
                       options={ROLE_OPTIONS}
                     />
@@ -1006,8 +1081,13 @@ export default function AdminUserManagementPage() {
                     </label>
                     <FormSelect
                       value={editingUser.grade || "Grade 8"}
-                      onChange={(val) => setEditingUser({ ...editingUser, grade: val })}
-                      options={AVAILABLE_GRADES.map((g) => ({ value: g, label: g }))}
+                      onChange={(val) =>
+                        setEditingUser({ ...editingUser, grade: val })
+                      }
+                      options={AVAILABLE_GRADES.map((g) => ({
+                        value: g,
+                        label: g,
+                      }))}
                     />
                   </div>
                 )}
@@ -1019,7 +1099,9 @@ export default function AdminUserManagementPage() {
                   <input
                     type="tel"
                     value={editingUser.phone || ""}
-                    onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
+                    onChange={(e) =>
+                      setEditingUser({ ...editingUser, phone: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                   />
                 </div>
@@ -1084,7 +1166,9 @@ export default function AdminUserManagementPage() {
                   <span>{viewingUser.name.slice(0, 2).toUpperCase()}</span>
                 )}
               </div>
-              <h3 className="text-lg font-bold text-slate-900">{viewingUser.name}</h3>
+              <h3 className="text-lg font-bold text-slate-900">
+                {viewingUser.name}
+              </h3>
               <p className="text-xs text-slate-500">{viewingUser.email}</p>
               <div className="mt-2 inline-flex flex-wrap items-center justify-center gap-2">
                 <Badge
@@ -1121,7 +1205,9 @@ export default function AdminUserManagementPage() {
                 </div>
               )}
               <div className="flex justify-between items-center text-slate-600">
-                <span className="font-semibold text-slate-500">Registered Date:</span>
+                <span className="font-semibold text-slate-500">
+                  Registered Date:
+                </span>
                 <span>
                   {viewingUser.createdAt
                     ? new Date(viewingUser.createdAt).toLocaleDateString()
@@ -1146,7 +1232,9 @@ export default function AdminUserManagementPage() {
                       ))}
                     </div>
                   ) : (
-                    <span className="text-slate-400 italic">No courses enrolled yet.</span>
+                    <span className="text-slate-400 italic">
+                      No courses enrolled yet.
+                    </span>
                   )}
                 </div>
               )}
@@ -1167,7 +1255,8 @@ export default function AdminUserManagementPage() {
                 Delete Account?
               </h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Remove <strong>{deletingUser.name}</strong> ({deletingUser.email}) permanently from the database?
+                Remove <strong>{deletingUser.name}</strong> (
+                {deletingUser.email}) permanently from the database?
               </p>
             </div>
             <div className="flex items-center justify-center gap-2.5 pt-2">

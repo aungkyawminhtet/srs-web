@@ -196,7 +196,7 @@ export default function AdminSchedulingPage() {
     const matchedTutor =
       (dbTutors || []).find((t) => t._id === connectedTutorId) ||
       (dbTutors || []).find((t) =>
-        (t.programIds || []).some((pid) => extractId(pid) === prog._id)
+        (t.programIds || []).some((pid) => extractId(pid) === prog._id),
       );
 
     setFormState((prev) => ({
@@ -237,7 +237,8 @@ export default function AdminSchedulingPage() {
     }
 
     setFormError(null);
-    const dayObj = DAYS.find((d) => d.index === Number(formState.dayIndex)) || DAYS[0];
+    const dayObj =
+      DAYS.find((d) => d.index === Number(formState.dayIndex)) || DAYS[0];
 
     const payload = {
       programId: formState.programId || undefined,
@@ -284,10 +285,12 @@ export default function AdminSchedulingPage() {
 
   const filteredSchedules = useMemo(() => {
     return schedules.filter((item) => {
-      if (dayFilter !== "all" && String(item.dayIndex) !== dayFilter) return false;
+      if (dayFilter !== "all" && String(item.dayIndex) !== dayFilter)
+        return false;
       if (programFilter !== "all") {
         const pid = extractId(item.programId);
-        if (pid !== programFilter && item.courseTitle !== programFilter) return false;
+        if (pid !== programFilter && item.courseTitle !== programFilter)
+          return false;
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -304,14 +307,16 @@ export default function AdminSchedulingPage() {
 
   const pagination = usePagination(filteredSchedules, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || dayFilter !== "all" || programFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    dayFilter !== "all" ||
+    programFilter !== "all";
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   const uniqueProgramsCount = new Set(
-    schedules.map((s) => extractId(s.programId) || s.courseTitle)
+    schedules.map((s) => extractId(s.programId) || s.courseTitle),
   ).size;
   const uniqueInstructorsCount = new Set(
-    schedules.map((s) => s.tutorName).filter(Boolean)
+    schedules.map((s) => s.tutorName).filter(Boolean),
   ).size;
   const totalWeeklyHours = schedules
     .reduce((acc, s) => acc + (Number(s.durationHours) || 1.5), 0)
@@ -333,7 +338,8 @@ export default function AdminSchedulingPage() {
             Schedule Management
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Create and manage weekly class timetables linked to Programs. Enrolled students see their program schedules automatically.
+            Create and manage weekly class timetables linked to Programs.
+            Enrolled students see their program schedules automatically.
           </p>
         </div>
 
@@ -434,7 +440,9 @@ export default function AdminSchedulingPage() {
             </div>
 
             {DAYS.map((day) => {
-              const dayBlocks = filteredSchedules.filter((s) => s.dayIndex === day.index);
+              const dayBlocks = filteredSchedules.filter(
+                (s) => s.dayIndex === day.index,
+              );
               return (
                 <div
                   key={day.index}
@@ -450,7 +458,8 @@ export default function AdminSchedulingPage() {
                     />
                   ))}
                   {dayBlocks.map((item) => {
-                    const startH = item.startHour ?? parseTimeToHours(item.startTime);
+                    const startH =
+                      item.startHour ?? parseTimeToHours(item.startTime);
                     const durH = item.durationHours ?? 1.5;
                     const leftPct = ((startH - 8) / 14) * 100;
                     const widthPct = (durH / 14) * 100;
@@ -517,7 +526,10 @@ export default function AdminSchedulingPage() {
               onChange={setProgramFilter}
               options={[
                 { value: "all", label: "All Programs" },
-                ...(dbPrograms || []).map((p) => ({ value: p._id, label: p.title })),
+                ...(dbPrograms || []).map((p) => ({
+                  value: p._id,
+                  label: p.title,
+                })),
               ]}
             />
           </TableToolbar>
@@ -526,36 +538,64 @@ export default function AdminSchedulingPage() {
             <Table className="w-full text-left text-xs">
               <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
                 <TableRow>
-                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">Program / Course</TableHead>
-                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">Day &amp; Time</TableHead>
-                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">Instructor</TableHead>
-                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">Type &amp; Section</TableHead>
-                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">Room</TableHead>
-                  <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                    Program / Course
+                  </TableHead>
+                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                    Day &amp; Time
+                  </TableHead>
+                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                    Instructor
+                  </TableHead>
+                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                    Type &amp; Section
+                  </TableHead>
+                  <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                    Room
+                  </TableHead>
+                  <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                    Actions
+                  </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-slate-100">
+              <TableBody className="divide-y divide-slate-700">
                 {isLoading ? (
                   Array.from({ length: 3 }).map((_, idx) => (
                     <TableRow key={idx}>
-                      <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-44" /></TableCell>
-                      <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-28" /></TableCell>
-                      <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></TableCell>
-                      <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-20 rounded-md" /></TableCell>
-                      <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></TableCell>
-                      <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-16 ml-auto rounded-lg" /></TableCell>
+                      <TableCell className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-44" />
+                      </TableCell>
+                      <TableCell className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-28" />
+                      </TableCell>
+                      <TableCell className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-24" />
+                      </TableCell>
+                      <TableCell className="py-3.5 px-4">
+                        <Skeleton className="h-5 w-20 rounded-md" />
+                      </TableCell>
+                      <TableCell className="py-3.5 px-4">
+                        <Skeleton className="h-4 w-24" />
+                      </TableCell>
+                      <TableCell className="py-3.5 px-4 text-right">
+                        <Skeleton className="h-7 w-16 ml-auto rounded-lg" />
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : pagination.pageItems.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="py-12 text-center text-slate-400">
+                    <TableCell
+                      colSpan={6}
+                      className="py-12 text-center text-slate-400"
+                    >
                       <div className="flex flex-col items-center gap-2">
                         <Calendar className="w-7 h-7 text-slate-300" />
                         <span className="font-semibold text-slate-600">
                           No class schedules created yet
                         </span>
                         <span className="text-xs text-slate-400">
-                          Click &quot;Add Class Schedule&quot; to assign weekly sessions to a program.
+                          Click &quot;Add Class Schedule&quot; to assign weekly
+                          sessions to a program.
                         </span>
                       </div>
                     </TableCell>
@@ -566,7 +606,9 @@ export default function AdminSchedulingPage() {
                     return (
                       <TableRow key={item._id} className="hover:bg-slate-50/80">
                         <TableCell className="py-3.5 px-4">
-                          <div className="font-bold text-[#0B1E2B]">{item.courseTitle}</div>
+                          <div className="font-bold text-[#0B1E2B]">
+                            {item.courseTitle}
+                          </div>
                           <div className="text-[11px] font-mono text-slate-400 mt-0.5">
                             {item.courseCode}
                           </div>
@@ -642,10 +684,13 @@ export default function AdminSchedulingPage() {
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-5">
               <div>
                 <h2 className="text-xl font-black text-[#0B1E2B] font-display">
-                  {modalMode === "edit" ? "Edit Class Schedule" : "Add Class Schedule"}
+                  {modalMode === "edit"
+                    ? "Edit Class Schedule"
+                    : "Add Class Schedule"}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Students enrolled in the selected program will see this session on their weekly timetable.
+                  Students enrolled in the selected program will see this
+                  session on their weekly timetable.
                 </p>
               </div>
               <button
@@ -692,7 +737,10 @@ export default function AdminSchedulingPage() {
                     required
                     value={formState.courseTitle}
                     onChange={(e) =>
-                      setFormState({ ...formState, courseTitle: e.target.value })
+                      setFormState({
+                        ...formState,
+                        courseTitle: e.target.value,
+                      })
                     }
                     placeholder="e.g. Database Systems"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
@@ -741,7 +789,10 @@ export default function AdminSchedulingPage() {
                     onChange={(val) =>
                       setFormState({ ...formState, dayIndex: Number(val) })
                     }
-                    options={DAYS.map((d) => ({ value: String(d.index), label: d.full }))}
+                    options={DAYS.map((d) => ({
+                      value: String(d.index),
+                      label: d.full,
+                    }))}
                   />
                 </div>
 
@@ -790,7 +841,10 @@ export default function AdminSchedulingPage() {
                     options={[
                       { value: "LECT", label: "LECT (Lecture)" },
                       { value: "LAB", label: "LAB (Hands-on Lab)" },
-                      { value: "TUTORIAL", label: "TUTORIAL (1:1 / Small Group)" },
+                      {
+                        value: "TUTORIAL",
+                        label: "TUTORIAL (1:1 / Small Group)",
+                      },
                     ]}
                   />
                 </div>
@@ -818,7 +872,10 @@ export default function AdminSchedulingPage() {
                     type="text"
                     value={formState.buildingRoom}
                     onChange={(e) =>
-                      setFormState({ ...formState, buildingRoom: e.target.value })
+                      setFormState({
+                        ...formState,
+                        buildingRoom: e.target.value,
+                      })
                     }
                     placeholder="e.g. Online Room A or C1-314"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
@@ -840,7 +897,9 @@ export default function AdminSchedulingPage() {
                   className="px-5 py-2.5 bg-[#0A5C4C] hover:bg-[#08483B] text-white font-bold rounded-xl shadow-xs cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>{modalMode === "edit" ? "Save Schedule" : "Create Schedule"}</span>
+                  <span>
+                    {modalMode === "edit" ? "Save Schedule" : "Create Schedule"}
+                  </span>
                 </button>
               </div>
             </form>
@@ -855,9 +914,16 @@ export default function AdminSchedulingPage() {
             <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
               <AlertTriangle className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">Delete Class Schedule</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              Delete Class Schedule
+            </h3>
             <p className="text-xs text-slate-500 mt-1">
-              Remove <strong className="text-slate-800">{deletingItem.courseTitle}</strong> ({deletingItem.startTime}–{deletingItem.endTime}) from the timetable?
+              Remove{" "}
+              <strong className="text-slate-800">
+                {deletingItem.courseTitle}
+              </strong>{" "}
+              ({deletingItem.startTime}–{deletingItem.endTime}) from the
+              timetable?
             </p>
             <div className="flex items-center justify-center gap-3 mt-6">
               <button

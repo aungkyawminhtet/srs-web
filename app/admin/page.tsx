@@ -51,21 +51,26 @@ export default function AdminOverviewPage() {
   const { data: nextAuthSession } = useSession();
   const stored = typeof window !== "undefined" ? getStoredAuth() : null;
   const { data: profile } = useProfileQuery(
-    typeof window !== "undefined" ? Boolean(getAuthToken()) : false
+    typeof window !== "undefined" ? Boolean(getAuthToken()) : false,
   );
   const activeRole =
     [profile?.role, stored?.role, nextAuthSession?.user?.role].find((r) =>
-      isAdminWorkspaceRole(r)
+      isAdminWorkspaceRole(r),
     ) || "admin";
   const roleMeta = getStaffRoleMeta(activeRole);
   const canReadStudents = canAccessAdminPath(activeRole, "/admin/students");
   const canManageRoles = canAccessAdminPath(activeRole, "/admin/roles");
 
   const { data: students, isLoading: studentsLoading } = useStudentsQuery();
-  const { data: tutors, isLoading: tutorsLoading } = useTutorsQuery({ all: "true" });
-  const { data: programs, isLoading: programsLoading } = useProgramsQuery({ all: "true" });
+  const { data: tutors, isLoading: tutorsLoading } = useTutorsQuery({
+    all: "true",
+  });
+  const { data: programs, isLoading: programsLoading } = useProgramsQuery({
+    all: "true",
+  });
   const { data: subjects, isLoading: subjectsLoading } = useSubjectsQuery();
-  const { data: enrollments, isLoading: enrollmentsLoading } = useAllEnrollmentsQuery();
+  const { data: enrollments, isLoading: enrollmentsLoading } =
+    useAllEnrollmentsQuery();
   const { data: staffAccounts } = useStaffQuery(canManageRoles);
 
   const kpis = [
@@ -119,7 +124,8 @@ export default function AdminOverviewPage() {
 
   const pagination = usePagination(filteredEnrollments, 50);
   const recentEnrollments = pagination.pageItems;
-  const hasActiveFilters = Boolean(searchQuery.trim()) || statusFilter !== "all";
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || statusFilter !== "all";
 
   return (
     <div className="space-y-6 pb-12 font-sans">
@@ -197,7 +203,8 @@ export default function AdminOverviewPage() {
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
-              {item.loading && (item.label !== "Students" || canReadStudents) ? (
+              {item.loading &&
+              (item.label !== "Students" || canReadStudents) ? (
                 <Skeleton className="h-8 w-16 mt-1" />
               ) : (
                 <div className="flex items-end justify-between">
@@ -217,7 +224,9 @@ export default function AdminOverviewPage() {
       {/* Recent Enrollments Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#0B1E2B]">Recent Enrollments</h2>
+          <h2 className="text-sm font-bold text-[#0B1E2B]">
+            Recent Enrollments
+          </h2>
           {canAccessAdminPath(activeRole, "/admin/payments") && (
             <Link
               href="/admin/payments"
@@ -260,25 +269,44 @@ export default function AdminOverviewPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Student</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Program</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Method</TableHead>
-                <TableHead className="py-3 px-4 font-bold text-slate-500">Status</TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Student
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Program
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Method
+                </TableHead>
+                <TableHead className="py-3 px-4 font-bold text-slate-500">
+                  Status
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {enrollmentsLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-32" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-44" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell className="py-3 px-4"><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-44" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell className="py-3 px-4">
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : recentEnrollments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={4}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No student enrollments recorded yet.
                   </TableCell>
                 </TableRow>
@@ -301,8 +329,8 @@ export default function AdminOverviewPage() {
                           enr.status === "approved"
                             ? "bg-emerald-100 text-emerald-800 border-emerald-200"
                             : enr.status === "rejected"
-                            ? "bg-rose-100 text-rose-800 border-rose-200"
-                            : "bg-amber-100 text-amber-800 border-amber-200"
+                              ? "bg-rose-100 text-rose-800 border-rose-200"
+                              : "bg-amber-100 text-amber-800 border-amber-200"
                         }`}
                       >
                         {enr.status}

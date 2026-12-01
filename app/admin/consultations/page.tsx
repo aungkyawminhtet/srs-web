@@ -54,10 +54,13 @@ const INITIAL_INQUIRIES: ConsultationInquiry[] = [
 ];
 
 export default function AdminConsultationsPage() {
-  const [inquiries, setInquiries] = useState<ConsultationInquiry[]>(INITIAL_INQUIRIES);
+  const [inquiries, setInquiries] =
+    useState<ConsultationInquiry[]>(INITIAL_INQUIRIES);
   const [selectedStage, setSelectedStage] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewingItem, setViewingItem] = useState<ConsultationInquiry | null>(null);
+  const [viewingItem, setViewingItem] = useState<ConsultationInquiry | null>(
+    null,
+  );
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newForm, setNewForm] = useState({
     name: "",
@@ -83,7 +86,8 @@ export default function AdminConsultationsPage() {
   });
 
   const pagination = usePagination(filtered, 50);
-  const hasActiveFilters = Boolean(searchQuery.trim()) || selectedStage !== "all";
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || selectedStage !== "all";
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +104,13 @@ export default function AdminConsultationsPage() {
     };
     setInquiries([next, ...inquiries]);
     setIsAddOpen(false);
-    setNewForm({ name: "", grade: "Grade 8", subject: "Mathematics", language: "English", notes: "" });
+    setNewForm({
+      name: "",
+      grade: "Grade 8",
+      subject: "Mathematics",
+      language: "English",
+      notes: "",
+    });
   };
 
   return (
@@ -153,17 +163,30 @@ export default function AdminConsultationsPage() {
         <Table className="w-full text-left">
           <TableHeader>
             <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-              <TableHead className="py-3.5 px-4 font-bold text-slate-500">Family</TableHead>
-              <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subject &amp; Grade</TableHead>
-              <TableHead className="py-3.5 px-4 font-bold text-slate-500">Schedule</TableHead>
-              <TableHead className="py-3.5 px-4 font-bold text-slate-500">Stage</TableHead>
-              <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+              <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                Family
+              </TableHead>
+              <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                Subject &amp; Grade
+              </TableHead>
+              <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                Schedule
+              </TableHead>
+              <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                Stage
+              </TableHead>
+              <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                Actions
+              </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="divide-y divide-slate-100 text-xs">
+          <TableBody className="divide-y divide-slate-700 text-xs">
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-slate-400">
+                <TableCell
+                  colSpan={5}
+                  className="py-10 text-center text-slate-400"
+                >
                   No consultation inquiries found.
                 </TableCell>
               </TableRow>
@@ -172,12 +195,16 @@ export default function AdminConsultationsPage() {
                 <TableRow key={item.id} className="hover:bg-slate-50/60">
                   <TableCell className="py-3.5 px-4">
                     <div className="font-bold text-slate-900">{item.name}</div>
-                    <div className="text-[11px] text-slate-400 font-mono">{item.id}</div>
+                    <div className="text-[11px] text-slate-400 font-mono">
+                      {item.id}
+                    </div>
                   </TableCell>
                   <TableCell className="py-3.5 px-4 text-slate-700">
                     {item.subject} · {item.grade} ({item.language})
                   </TableCell>
-                  <TableCell className="py-3.5 px-4 text-slate-600">{item.due}</TableCell>
+                  <TableCell className="py-3.5 px-4 text-slate-600">
+                    {item.due}
+                  </TableCell>
                   <TableCell className="py-3.5 px-4">
                     <Badge
                       variant="outline"
@@ -185,8 +212,8 @@ export default function AdminConsultationsPage() {
                         item.stage === "Booked"
                           ? "bg-emerald-100 text-emerald-800 border-emerald-200"
                           : item.stage === "Completed"
-                          ? "bg-slate-100 text-slate-700 border-slate-200"
-                          : "bg-amber-100 text-amber-800 border-amber-200"
+                            ? "bg-slate-100 text-slate-700 border-slate-200"
+                            : "bg-amber-100 text-amber-800 border-amber-200"
                       }`}
                     >
                       {item.stage}
@@ -205,7 +232,9 @@ export default function AdminConsultationsPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setInquiries((prev) => prev.filter((i) => i.id !== item.id))
+                          setInquiries((prev) =>
+                            prev.filter((i) => i.id !== item.id),
+                          )
                         }
                         className="p-1.5 hover:bg-rose-50 rounded-lg text-rose-600 cursor-pointer"
                         title="Delete"
@@ -241,7 +270,9 @@ export default function AdminConsultationsPage() {
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-lg font-black text-[#0B1E2B] font-display">{viewingItem.name}</h3>
+            <h3 className="text-lg font-black text-[#0B1E2B] font-display">
+              {viewingItem.name}
+            </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {viewingItem.id} · {viewingItem.grade} · {viewingItem.subject}
             </p>
@@ -254,7 +285,9 @@ export default function AdminConsultationsPage() {
                   type="button"
                   onClick={() => {
                     setInquiries((prev) =>
-                      prev.map((i) => (i.id === viewingItem.id ? { ...i, stage: "Booked" } : i))
+                      prev.map((i) =>
+                        i.id === viewingItem.id ? { ...i, stage: "Booked" } : i,
+                      ),
                     );
                     setViewingItem(null);
                   }}
@@ -280,7 +313,9 @@ export default function AdminConsultationsPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl relative">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-              <h3 className="text-lg font-black text-[#0B1E2B] font-display">Add Inquiry</h3>
+              <h3 className="text-lg font-black text-[#0B1E2B] font-display">
+                Add Inquiry
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsAddOpen(false)}
@@ -291,41 +326,57 @@ export default function AdminConsultationsPage() {
             </div>
             <form onSubmit={handleAdd} className="space-y-3 text-xs">
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Family / Parent Name *</label>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Family / Parent Name *
+                </label>
                 <input
                   type="text"
                   required
                   value={newForm.name}
-                  onChange={(e) => setNewForm({ ...newForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, name: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Grade</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Grade
+                  </label>
                   <input
                     type="text"
                     value={newForm.grade}
-                    onChange={(e) => setNewForm({ ...newForm, grade: e.target.value })}
+                    onChange={(e) =>
+                      setNewForm({ ...newForm, grade: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Subject</label>
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Subject
+                  </label>
                   <input
                     type="text"
                     value={newForm.subject}
-                    onChange={(e) => setNewForm({ ...newForm, subject: e.target.value })}
+                    onChange={(e) =>
+                      setNewForm({ ...newForm, subject: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
               </div>
               <div>
-                <label className="font-bold text-slate-700 block mb-1">Notes</label>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Notes
+                </label>
                 <textarea
                   rows={3}
                   value={newForm.notes}
-                  onChange={(e) => setNewForm({ ...newForm, notes: e.target.value })}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, notes: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                 />
               </div>

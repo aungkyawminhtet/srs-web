@@ -72,10 +72,30 @@ export default function AdminReportsPage() {
 
   const programAttendance = [
     { program: "Algebra I", percent: "98%", score: "98 / 100", width: 98 },
-    { program: "Math foundations", percent: "96%", score: "96 / 100", width: 96 },
-    { program: "Reading & writing", percent: "95%", score: "76 / 80", width: 95 },
-    { program: "Science explorers", percent: "96.7%", score: "58 / 60", width: 96.7 },
-    { program: "Creative computing", percent: "93.3%", score: "56 / 60", width: 93.3 },
+    {
+      program: "Math foundations",
+      percent: "96%",
+      score: "96 / 100",
+      width: 96,
+    },
+    {
+      program: "Reading & writing",
+      percent: "95%",
+      score: "76 / 80",
+      width: 95,
+    },
+    {
+      program: "Science explorers",
+      percent: "96.7%",
+      score: "58 / 60",
+      width: 96.7,
+    },
+    {
+      program: "Creative computing",
+      percent: "93.3%",
+      score: "56 / 60",
+      width: 93.3,
+    },
   ];
 
   const filteredReports = useMemo(() => {
@@ -96,7 +116,9 @@ export default function AdminReportsPage() {
 
   const pagination = usePagination(filteredReports, 50);
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || programFilter !== "all" || ownerFilter !== "all";
+    Boolean(searchQuery.trim()) ||
+    programFilter !== "all" ||
+    ownerFilter !== "all";
 
   return (
     <div className="space-y-6 pb-12 font-sans">
@@ -157,7 +179,9 @@ export default function AdminReportsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#0B1E2B]">Invoiced revenue</h2>
+            <h2 className="text-sm font-bold text-[#0B1E2B]">
+              Invoiced revenue
+            </h2>
             <Link
               href="/admin/payments"
               className="text-xs font-semibold text-[#0A5C4C] hover:underline flex items-center gap-1"
@@ -174,7 +198,9 @@ export default function AdminReportsPage() {
                   key={i}
                   className="flex-1 flex flex-col items-center gap-2 h-full justify-end"
                 >
-                  <span className="text-[11px] font-bold text-slate-700">{bar.amount}</span>
+                  <span className="text-[11px] font-bold text-slate-700">
+                    {bar.amount}
+                  </span>
                   <div
                     className={`w-full max-w-[48px] rounded-t-lg transition-all ${
                       bar.current ? "bg-[#0A5C4C]" : "bg-emerald-100"
@@ -191,16 +217,22 @@ export default function AdminReportsPage() {
         </div>
 
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs p-5 space-y-4">
-          <h3 className="text-sm font-bold text-[#0B1E2B]">Attendance by program</h3>
+          <h3 className="text-sm font-bold text-[#0B1E2B]">
+            Attendance by program
+          </h3>
 
           <div className="space-y-3.5 pt-1">
             {programAttendance.map((item, i) => (
               <div key={i} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-800">{item.program}</span>
+                  <span className="font-semibold text-slate-800">
+                    {item.program}
+                  </span>
                   <span className="text-slate-600 font-bold">
                     {item.percent} ·{" "}
-                    <span className="font-normal text-slate-400">{item.score}</span>
+                    <span className="font-normal text-slate-400">
+                      {item.score}
+                    </span>
                   </span>
                 </div>
                 <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -218,7 +250,9 @@ export default function AdminReportsPage() {
       {/* Saved reports & exports */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#0B1E2B]">Saved reports &amp; exports</h2>
+          <h2 className="text-sm font-bold text-[#0B1E2B]">
+            Saved reports &amp; exports
+          </h2>
         </div>
 
         <TableToolbar
@@ -262,18 +296,33 @@ export default function AdminReportsPage() {
           <Table className="w-full text-left text-xs">
             <TableHeader className="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono border-b border-slate-200/80">
               <TableRow>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Report / Scope</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Period</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Owner</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Last Generated</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">State</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Action</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Report / Scope
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Period
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Owner
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Last Generated
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  State
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Action
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100">
+            <TableBody className="divide-y divide-slate-700">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-slate-400">
+                  <TableCell
+                    colSpan={6}
+                    className="py-10 text-center text-slate-400"
+                  >
                     No saved reports match your filters.
                   </TableCell>
                 </TableRow>
@@ -282,11 +331,19 @@ export default function AdminReportsPage() {
                   <TableRow key={r.id} className="hover:bg-slate-50/80">
                     <TableCell className="py-3.5 px-4">
                       <div className="font-bold text-[#0B1E2B]">{r.name}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{r.sub}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {r.sub}
+                      </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-700 font-medium">{r.period}</TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">{r.owner}</TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">{r.lastGenerated}</TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-700 font-medium">
+                      {r.period}
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {r.owner}
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-slate-600">
+                      {r.lastGenerated}
+                    </TableCell>
                     <TableCell className="py-3.5 px-4">
                       <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-none text-[11px] font-semibold">
                         {r.state}

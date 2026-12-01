@@ -132,16 +132,20 @@ export default function ProgramDetailPage() {
 
   const progSubjectId = extractId(program.subjectId);
   const progSubjectIds = new Set(
-    [progSubjectId, ...(program.subjectIds || []).map(extractId)].filter(Boolean)
+    [progSubjectId, ...(program.subjectIds || []).map(extractId)].filter(
+      Boolean,
+    ),
   );
 
   const connectedSubject = (allSubjects ?? []).find((s) => {
     if (progSubjectIds.has(s._id)) return true;
-    if ((s.programIds || []).some((pid) => extractId(pid) === program._id)) return true;
+    if ((s.programIds || []).some((pid) => extractId(pid) === program._id))
+      return true;
     if (extractId(s.programId) === program._id) return true;
     const sName = (s.name || s.title || "").toLowerCase();
     return Boolean(
-      sName && sName === (program.subject || program.curriculum || "").toLowerCase()
+      sName &&
+      sName === (program.subject || program.curriculum || "").toLowerCase(),
     );
   });
 
@@ -158,14 +162,15 @@ export default function ProgramDetailPage() {
   const gradesLabel = program.gradeLevel || program.level || "All Levels";
   const formatLabel = program.format || "One-to-one";
   const durationLabel = program.duration || "60 min";
-  const scheduleLabel = program.scheduleOptions || "Flexible weekday & weekend slots";
+  const scheduleLabel =
+    program.scheduleOptions || "Flexible weekday & weekend slots";
   const priceDisplay =
     program.priceText ||
     (program.tuitionFee
       ? `$${program.tuitionFee}/month`
       : program.price
-      ? `$${program.price}/month`
-      : "$240/month");
+        ? `$${program.price}/month`
+        : "$240/month");
 
   const IconComponent =
     (program.iconName && iconMap[program.iconName]) || BookOpen;
@@ -230,12 +235,13 @@ export default function ProgramDetailPage() {
     [
       extractId(program.tutorId),
       ...(program.instructorIds || []).map(extractId),
-    ].filter(Boolean)
+    ].filter(Boolean),
   );
 
   const directProgramTutors = (allTutors ?? []).filter((t) => {
     if (explicitInstructorIds.has(t._id)) return true;
-    if ((t.programIds || []).some((pid) => extractId(pid) === program._id)) return true;
+    if ((t.programIds || []).some((pid) => extractId(pid) === program._id))
+      return true;
     return false;
   });
 
@@ -243,7 +249,9 @@ export default function ProgramDetailPage() {
     if (directProgramTutors.some((dt) => dt._id === t._id)) return false;
     if (
       connectedSubject &&
-      (t.subjectIds || []).some((sid) => extractId(sid) === connectedSubject._id)
+      (t.subjectIds || []).some(
+        (sid) => extractId(sid) === connectedSubject._id,
+      )
     ) {
       return true;
     }
@@ -257,7 +265,7 @@ export default function ProgramDetailPage() {
     return specs.some(
       (s) =>
         s.toLowerCase().includes(subjLower) ||
-        subjLower.includes(s.toLowerCase())
+        subjLower.includes(s.toLowerCase()),
     );
   });
 
@@ -361,11 +369,12 @@ export default function ProgramDetailPage() {
                       <h1 className="text-3xl sm:text-4xl font-black text-[#0B1E2B] tracking-tight leading-tight font-display mb-2">
                         {program.title}
                       </h1>
-                      {program.headline && program.headline !== program.description && (
-                        <p className="text-base sm:text-lg font-medium text-[#0A5C4C] leading-snug">
-                          {program.headline}
-                        </p>
-                      )}
+                      {program.headline &&
+                        program.headline !== program.description && (
+                          <p className="text-base sm:text-lg font-medium text-[#0A5C4C] leading-snug">
+                            {program.headline}
+                          </p>
+                        )}
                     </div>
 
                     <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -424,7 +433,8 @@ export default function ProgramDetailPage() {
                       Curriculum breakdown
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-600">
-                      Explore what each unit covers. Pacing adjusts to your child&apos;s progress and school coursework.
+                      Explore what each unit covers. Pacing adjusts to your
+                      child&apos;s progress and school coursework.
                     </p>
                   </div>
 
@@ -477,7 +487,7 @@ export default function ProgramDetailPage() {
                     </h3>
                   </div>
 
-                  <div className="space-y-4 divide-y divide-slate-100">
+                  <div className="space-y-4 divide-y divide-slate-700">
                     <div className="flex items-start gap-3 pt-1">
                       <div className="w-9 h-9 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center shrink-0 mt-0.5">
                         <DollarSign className="w-4 h-4" />

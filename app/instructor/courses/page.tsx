@@ -61,7 +61,8 @@ export default function InstructorCoursesPage() {
   }, [myPrograms, subjectFilter, searchQuery]);
 
   const pagination = usePagination(filtered, 50);
-  const hasActiveFilters = Boolean(searchQuery.trim()) || subjectFilter !== "all";
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || subjectFilter !== "all";
 
   return (
     <div className="space-y-6 pb-12 font-sans">
@@ -109,24 +110,48 @@ export default function InstructorCoursesPage() {
           <Table className="w-full text-left">
             <TableHeader>
               <TableRow className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Course</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Subject</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Students</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Grades</TableHead>
-                <TableHead className="py-3.5 px-4 font-bold text-slate-500">Modules</TableHead>
-                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Course
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Subject
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Students
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Grades
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Modules
+                </TableHead>
+                <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-100 text-xs">
+            <TableBody className="divide-y divide-slate-700 text-xs">
               {isLoading ? (
                 Array.from({ length: 2 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-48" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-5 w-24 rounded-md" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-12" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell className="py-3.5 px-4"><Skeleton className="h-4 w-12" /></TableCell>
-                    <TableCell className="py-3.5 px-4 text-right"><Skeleton className="h-7 w-24 ml-auto rounded-lg" /></TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-48" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-24 rounded-md" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-12" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-12" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-right">
+                      <Skeleton className="h-7 w-24 ml-auto rounded-lg" />
+                    </TableCell>
                   </TableRow>
                 ))
               ) : filtered.length === 0 ? (
@@ -134,9 +159,12 @@ export default function InstructorCoursesPage() {
                   <TableCell colSpan={6} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <BookOpen className="w-8 h-8 text-slate-300" />
-                      <p className="text-sm font-bold text-slate-700">No courses assigned yet</p>
+                      <p className="text-sm font-bold text-slate-700">
+                        No courses assigned yet
+                      </p>
                       <p className="text-xs text-slate-400">
-                        Courses connected to your instructor account by Admin will appear here.
+                        Courses connected to your instructor account by Admin
+                        will appear here.
                       </p>
                     </div>
                   </TableCell>
@@ -149,11 +177,15 @@ export default function InstructorCoursesPage() {
                   const enrolledCount = myEnrollments.filter(
                     (e) =>
                       extractId(e.programId) === prog._id ||
-                      e.programTitle?.toLowerCase() === prog.title.toLowerCase()
+                      e.programTitle?.toLowerCase() ===
+                        prog.title.toLowerCase(),
                   ).length;
 
                   return (
-                    <TableRow key={prog._id} className="hover:bg-slate-50/60 transition-colors">
+                    <TableRow
+                      key={prog._id}
+                      className="hover:bg-slate-50/60 transition-colors"
+                    >
                       <TableCell className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-[#EAF5F2] text-[#0A5C4C] flex items-center justify-center shrink-0">
