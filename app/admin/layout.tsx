@@ -4,8 +4,8 @@ import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminRoleGuard } from "@/components/admin/AdminRoleGuard";
 
 export const metadata = {
-  title: "Administration | Fun and Learn",
-  description: "Administrator Workspace for Fun and Learn",
+  title: "Administration | Technoverse Myanmar",
+  description: "Administrator Workspace for Technoverse Myanmar",
 };
 
 export default function AdminLayout({

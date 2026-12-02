@@ -95,13 +95,14 @@ export default function AdminPlatformActivitiesPage() {
   });
 
   const [contactForm, setContactForm] = useState<SiteContactInfo>({
-    email: "support@funandlearn.com",
-    phone: "+95 9 123 456 789",
+    email: "support@technoversemyanmar.com",
+    phone: "09953324555",
     address: "Yangon, Myanmar",
     officeHours: "Mon – Sat · 9:00 AM – 6:00 PM",
-    facebookUrl: "",
-    telegramUrl: "",
-    youtubeUrl: "",
+    facebookUrl: "https://www.facebook.com/Technoverse.myanmar?mibextid=ZbWKwL",
+    telegramUrl: "https://t.me/+hwJ3Vwwk9mJhYjhl",
+    youtubeUrl: "https://www.youtube.com/@technoversemyanmar7623",
+    tiktokUrl: "https://www.tiktok.com/@technoverse.myanm?_t=ZS-8y4QhpJtnIG&_r=1",
     note: "",
   });
 
@@ -115,6 +116,7 @@ export default function AdminPlatformActivitiesPage() {
         facebookUrl: contactData.facebookUrl || "",
         telegramUrl: contactData.telegramUrl || "",
         youtubeUrl: contactData.youtubeUrl || "",
+        tiktokUrl: contactData.tiktokUrl || "",
         note: contactData.note || "",
       });
     }

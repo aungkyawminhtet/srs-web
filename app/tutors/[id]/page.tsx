@@ -11,7 +11,6 @@ import { useTutorDetailQuery, useProgramsQuery } from "@/hooks/api";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Check,
   Clock,
   Star,
   AlertCircle,
@@ -181,8 +180,8 @@ export default function TutorProfilePage() {
 
         {/* Main Content */}
         <section className="py-12 md:py-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <div className="lg:col-span-8 space-y-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="space-y-10">
               {/* Specializations */}
               <div className="space-y-4">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#0A5C4C] block font-mono">
@@ -257,41 +256,6 @@ export default function TutorProfilePage() {
                     </div>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            {/* Right Sticky Card */}
-            <div className="lg:col-span-4 sticky top-28">
-              <div className="bg-[#EAF5F2] rounded-3xl p-7 border border-[#CCE8E0] shadow-sm">
-                <h3 className="text-xl font-bold text-slate-900 mb-2 font-display">
-                  Learn with {firstName}
-                </h3>
-                <p className="text-xs text-slate-600 mb-5">
-                  Every session includes:
-                </p>
-
-                <ul className="space-y-3 mb-7 text-xs sm:text-sm text-slate-700">
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0A5C4C] shrink-0 mt-0.5" />
-                    <span>Tailored 1:1 lesson pacing</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0A5C4C] shrink-0 mt-0.5" />
-                    <span>School syllabus &amp; homework support</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0A5C4C] shrink-0 mt-0.5" />
-                    <span>Clear session summaries for parents</span>
-                  </li>
-                </ul>
-
-                <Link
-                  href="/consultation"
-                  className="w-full inline-flex items-center justify-center gap-1.5 bg-[#0A5C4C] hover:bg-[#08483b] text-white font-bold text-sm py-3.5 px-6 rounded-full shadow-xs hover:shadow transition-all group"
-                >
-                  <span>Book a free consultation</span>
-                  <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </Link>
               </div>
             </div>
           </div>

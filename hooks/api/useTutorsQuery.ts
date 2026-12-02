@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getTutorList,
   getTutorDetail,
+  getMyTutorProfile,
+  updateMyTutorProfile,
   createTutor,
   updateTutor,
   deleteTutor,
@@ -62,6 +64,36 @@ export function useDeleteTutorMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
+      broadcastDbSync("tutors");
+    },
+  });
+}
+
+export function useMyTutorProfileQuery(enabled: boolean = true) {
+  return useQuery({
+    queryKey: ["tutors", "me"] as const,
+    queryFn: () => getMyTutorProfile(),
+    enabled,
+  });
+}
+
+export function useUpdateMyTutorProfileMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      payload: Partial<
+        Pick<
+          TutorPayload,
+          "availability" | "sessionIncludes" | "bio" | "title" | "education" | "gradeRange" | "languages"
+        >
+      >
+    ) => updateMyTutorProfile(payload),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["tutors", "me"], updated);
+      queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
+      if (updated?._id) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.tutors.detail(updated._id) });
+      }
       broadcastDbSync("tutors");
     },
   });

@@ -94,7 +94,7 @@ export function Hero() {
           >
             <div className="relative w-full max-w-[450px] aspect-[4/5] rounded-[2rem] overflow-hidden shadow-2xl shadow-sky-600/15 ring-4 ring-white/90 dark:ring-slate-800 bg-sky-50">
               <Image
-                src="https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=1200&auto=format&fit=crop"
+                src="/images/tutoring-session.jpg"
                 alt="Student smiling while learning online"
                 fill
                 priority

@@ -13,6 +13,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { HeaderPreferencesAndProfile } from "@/components/shared/HeaderPreferencesAndProfile";
+import { MessageNotificationBell } from "@/components/shared/MessageNotificationBell";
 
 interface InstructorHeaderProps {
   onMenuClick?: () => void;
@@ -114,7 +115,10 @@ export function InstructorHeader({ onMenuClick }: InstructorHeaderProps) {
         </Breadcrumb>
       </div>
 
-      <HeaderPreferencesAndProfile portal="instructor" />
+      <div className="flex items-center gap-2.5 shrink-0">
+        <MessageNotificationBell portal="instructor" />
+        <HeaderPreferencesAndProfile portal="instructor" />
+      </div>
     </header>
   );
 }

@@ -264,7 +264,7 @@ export default function AboutUsPage() {
                   <div className="flex items-center gap-2.5">
                     <Mail className="w-4 h-4 text-sky-200 shrink-0" />
                     <span className="font-semibold">
-                      {contact?.email || "support@funandlearn.com"}
+                      {contact?.email || "support@technoversemyanmar.com"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2.5">

@@ -4,7 +4,20 @@ import type { EnrollmentItem } from "@/lib/api/types";
 export interface CreateEnrollmentPayload {
   programId: string;
   programTitle: string;
-  paymentMethod: "KBZPay" | "CB Pay" | "AYA Pay" | "Wave Pay" | "Bank Transfer";
+  className?: string;
+  level?: string;
+  section?: string;
+  fbMessengerName?: string;
+  codingExperience?: string;
+  paymentMethod:
+    | "KBZ Pay"
+    | "KBZ Mobile Banking"
+    | "AYA Pay"
+    | "AYA Mobile Banking"
+    | "KBZPay"
+    | "CB Pay"
+    | "Wave Pay"
+    | "Bank Transfer";
   paymentDate: string;
   amountPaid: number;
   transactionId?: string;

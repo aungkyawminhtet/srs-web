@@ -174,6 +174,13 @@ export default function InstructorCoursesPage() {
                   const subj = prog.subject || prog.curriculum || "General";
                   const grades = prog.gradeLevel || prog.level || "All Levels";
                   const modulesCount = prog.syllabus?.length || 0;
+                  const completedModules = (prog.syllabus || []).filter(
+                    (m) => m.status === "completed",
+                  ).length;
+                  const progressPct =
+                    modulesCount > 0
+                      ? Math.round((completedModules / modulesCount) * 100)
+                      : prog.progress ?? 0;
                   const enrolledCount = myEnrollments.filter(
                     (e) =>
                       extractId(e.programId) === prog._id ||
@@ -222,8 +229,25 @@ export default function InstructorCoursesPage() {
                         {grades}
                       </TableCell>
 
-                      <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
-                        {modulesCount}
+                      <TableCell className="py-3.5 px-4">
+                        <div className="w-32 space-y-1">
+                          <div className="flex items-center justify-between text-[11px] font-semibold">
+                            <span className="text-slate-700">
+                              {completedModules}/{modulesCount}
+                            </span>
+                            <span className="font-mono text-sky-700 font-bold">
+                              {progressPct}%
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                progressPct === 100 ? "bg-emerald-500" : "bg-sky-500"
+                              }`}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        </div>
                       </TableCell>
 
                       <TableCell className="py-3.5 px-4 text-right">

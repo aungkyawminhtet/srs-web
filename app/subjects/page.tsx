@@ -161,7 +161,7 @@ export default function SubjectsPage() {
               <div className="lg:col-span-5 relative">
                 <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden shadow-md border-4 border-white bg-slate-200">
                   <Image
-                    src="https://images.unsplash.com/photo-1577896851231-70ef18881754?q=80&w=800&auto=format&fit=crop"
+                    src="/images/tutoring-session.jpg"
                     alt="Student with laptop smiling during live tutoring lesson"
                     fill
                     sizes="(max-width: 768px) 100vw, 420px"

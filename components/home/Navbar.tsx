@@ -37,7 +37,7 @@ export function Navbar() {
               <BookOpen className="w-5 h-5" />
             </motion.div>
             <span className="text-2xl font-black tracking-tight text-slate-900 dark:text-white font-display">
-              fun &amp; learn
+              Technoverse
             </span>
           </Link>
 

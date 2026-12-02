@@ -16,10 +16,44 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FormSelect } from "@/components/shared/CustomSelect";
 
 const BANKING_OPTIONS = [
-  { id: "KBZPay", name: "KBZPay", accountNumber: "09987654321", accountName: "Fun & Learn" },
-  { id: "Wave Pay", name: "Wave Pay", accountNumber: "09987654321", accountName: "Fun & Learn" },
-  { id: "CB Pay", name: "CB Pay", accountNumber: "0012 3456 7890", accountName: "Fun & Learn" },
-  { id: "AYA Pay", name: "AYA Pay", accountNumber: "09987654321", accountName: "Fun & Learn" },
+  {
+    id: "KBZ Pay",
+    name: "KBZ Pay",
+    accountNumber: "09953324555",
+    accountName: "Kyaw Soe Lwin",
+  },
+  {
+    id: "KBZ Mobile Banking",
+    name: "KBZ Mobile Banking",
+    accountNumber: "99930799912632801",
+    accountName: "U Kyaw Soe Lwin",
+  },
+  {
+    id: "AYA Pay",
+    name: "AYA Pay",
+    accountNumber: "09953324555",
+    accountName: "Kyaw Soe Lwin",
+  },
+  {
+    id: "AYA Mobile Banking",
+    name: "AYA Mobile Banking",
+    accountNumber: "40027916021",
+    accountName: "Kyaw Soe Lwin",
+  },
+];
+
+const LEVEL_OPTIONS = [
+  { value: "Level 1", label: "Level 1" },
+  { value: "Level 2", label: "Level 2" },
+  { value: "Level 3", label: "Level 3" },
+  { value: "Level 1+2", label: "Level 1+2" },
+];
+
+const SECTION_OPTIONS = [
+  { value: "Section 1", label: "Section 1" },
+  { value: "Section 2", label: "Section 2" },
+  { value: "Section 3", label: "Section 3" },
+  { value: "One-on-One", label: "One-on-One" },
 ];
 
 function EnrollmentContent() {
@@ -31,9 +65,12 @@ function EnrollmentContent() {
 
   const programList = programs ?? [];
   const [selectedProgramId, setSelectedProgramId] = useState("");
+  const [selectedLevel, setSelectedLevel] = useState("Level 1");
+  const [selectedSection, setSelectedSection] = useState("Section 1");
+  const [fbMessengerName, setFbMessengerName] = useState("");
   const [paymentName, setPaymentName] = useState("");
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
-  const [selectedBank, setSelectedBank] = useState("KBZPay");
+  const [selectedBank, setSelectedBank] = useState("KBZ Pay");
   const [receiptImage, setReceiptImage] = useState<string | null>(null);
   const [receiptFileName, setReceiptFileName] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -95,11 +132,15 @@ function EnrollmentContent() {
       const res = await createEnrollmentMutation.mutateAsync({
         programId: selectedProgram._id,
         programTitle: selectedProgram.title,
+        className: selectedProgram.title,
+        level: selectedLevel,
+        section: selectedSection,
+        fbMessengerName: fbMessengerName.trim() || undefined,
         amountPaid: tuitionAmount,
         paymentMethod: selectedBank as any,
         paymentDate,
         paymentSlipUrl: receiptImage,
-        notes: `Payer: ${paymentName}`,
+        notes: `Payer: ${paymentName} | ${selectedLevel} · ${selectedSection}`,
       });
 
       const inv =
@@ -166,7 +207,7 @@ function EnrollmentContent() {
           <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/80 shadow-2xs space-y-5">
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-2">
-                Select Program
+                Select Class / Program
               </label>
               <FormSelect
                 value={selectedProgramId}
@@ -190,6 +231,43 @@ function EnrollmentContent() {
                   )}
                 </div>
               )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-2">
+                  Level
+                </label>
+                <FormSelect
+                  value={selectedLevel}
+                  onChange={setSelectedLevel}
+                  options={LEVEL_OPTIONS}
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-2">
+                  Section
+                </label>
+                <FormSelect
+                  value={selectedSection}
+                  onChange={setSelectedSection}
+                  options={SECTION_OPTIONS}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                FB Messenger Name (Student / Parent)
+              </label>
+              <input
+                type="text"
+                value={fbMessengerName}
+                onChange={(e) => setFbMessengerName(e.target.value)}
+                placeholder="Enter Facebook Messenger name"
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-sky-500"
+              />
             </div>
 
             <div>

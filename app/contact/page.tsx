@@ -133,7 +133,7 @@ export default function ContactPage() {
                     <Award className="w-5 h-5" />
                   </div>
                   <h3 className="text-xl font-bold text-slate-900 mb-2 font-display">
-                    New to Fun and Learn?
+                    New to Technoverse Myanmar?
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-sans mb-4">
                     Start with a free conversation about your child&apos;s needs

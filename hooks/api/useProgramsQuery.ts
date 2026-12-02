@@ -49,7 +49,9 @@ export function useUpdateProgramMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.programs.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.subjects.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.tutors.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
       broadcastDbSync("programs");
+      broadcastDbSync("enrollments");
     },
   });
 }

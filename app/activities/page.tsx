@@ -235,26 +235,49 @@ export default function ActivitiesPage() {
                       <span>Book Consultation</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
-                    {contact?.facebookUrl && (
-                      <a
-                        href={contact.facebookUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 text-xs font-bold text-slate-700 hover:border-sky-400 hover:text-sky-600"
-                      >
-                        Facebook <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                    {contact?.telegramUrl && (
-                      <a
-                        href={contact.telegramUrl}
+                    <a
+                      href={
+                        contact?.facebookUrl ||
+                        "https://www.facebook.com/Technoverse.myanmar?mibextid=ZbWKwL"
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 text-xs font-bold text-slate-700 hover:border-sky-400 hover:text-sky-600"
+                    >
+                      Facebook <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={
+                        contact?.telegramUrl || "https://t.me/+hwJ3Vwwk9mJhYjhl"
+                      }
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 text-xs font-bold text-slate-700 hover:border-sky-400 hover:text-sky-600"
                       >
                         Telegram <ExternalLink className="w-3 h-3" />
                       </a>
-                    )}
+                      <a
+                        href={
+                          contact?.youtubeUrl ||
+                          "https://www.youtube.com/@technoversemyanmar7623"
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 text-xs font-bold text-slate-700 hover:border-sky-400 hover:text-sky-600"
+                      >
+                        YouTube <ExternalLink className="w-3 h-3" />
+                      </a>
+                      <a
+                        href={
+                          (contact as any)?.tiktokUrl ||
+                          "https://www.tiktok.com/@technoverse.myanm?_t=ZS-8y4QhpJtnIG&_r=1"
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-sky-200 text-xs font-bold text-slate-700 hover:border-sky-400 hover:text-sky-600"
+                      >
+                        TikTok <ExternalLink className="w-3 h-3" />
+                      </a>
                   </div>
                 </div>
 
@@ -269,10 +292,10 @@ export default function ActivitiesPage() {
                           <span>Email</span>
                         </div>
                         <a
-                          href={`mailto:${contact?.email || "support@funandlearn.com"}`}
+                          href={`mailto:${contact?.email || "support@technoversemyanmar.com"}`}
                           className="text-sm font-bold text-slate-900 dark:text-white hover:text-sky-600 break-all block"
                         >
-                          {contact?.email || "support@funandlearn.com"}
+                          {contact?.email || "support@technoversemyanmar.com"}
                         </a>
                       </div>
 
@@ -282,7 +305,7 @@ export default function ActivitiesPage() {
                           <span>Phone</span>
                         </div>
                         <div className="text-sm font-bold text-slate-900 dark:text-white">
-                          {contact?.phone || "+95 9 123 456 789"}
+                          {contact?.phone || "09953324555"}
                         </div>
                       </div>
 

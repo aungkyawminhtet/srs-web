@@ -20,6 +20,7 @@ export interface TutorPayload {
   rating?: number;
   hourlyRate?: number;
   availability?: string[];
+  sessionIncludes?: string[];
   phone?: string;
   status?: "active" | "inactive";
   isActive?: boolean;
@@ -78,5 +79,24 @@ export async function updateTutor(
  */
 export async function deleteTutor(id: string, token?: string | null): Promise<{ id: string }> {
   const response = await apiRequest(token).delete<{ con: boolean; data: { id: string } }>(`/tutors/${id}`);
+  return response.data.data;
+}
+
+/**
+ * Get the logged-in instructor's linked Tutor profile
+ */
+export async function getMyTutorProfile(token?: string | null): Promise<TutorItem | null> {
+  const response = await apiRequest(token).get<{ con: boolean; data: TutorItem | null }>("/tutors/me");
+  return response.data.data ?? null;
+}
+
+/**
+ * Update the logged-in instructor's linked Tutor profile (availability, sessionIncludes, bio)
+ */
+export async function updateMyTutorProfile(
+  data: Partial<Pick<TutorPayload, "availability" | "sessionIncludes" | "bio" | "title" | "education" | "gradeRange" | "languages">>,
+  token?: string | null
+): Promise<TutorItem> {
+  const response = await apiRequest(token).put<{ con: boolean; data: TutorItem }>("/tutors/me", data);
   return response.data.data;
 }

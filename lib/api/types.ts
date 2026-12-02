@@ -70,6 +70,7 @@ export interface ProgramItem {
   lessonsCount?: number;
   subjectsCount?: number;
   features?: string[];
+  progress?: number;
   status?: "active" | "draft" | "archived";
   isActive?: boolean;
   syllabus?: {
@@ -79,6 +80,7 @@ export interface ProgramItem {
     description?: string;
     hours?: number;
     topics?: string[];
+    status?: "pending" | "in_progress" | "completed";
   }[];
   createdAt?: string;
   updatedAt?: string;
@@ -141,6 +143,7 @@ export interface TutorItem {
   hourlyRate?: number;
   activeStudents?: number;
   availability?: string[];
+  sessionIncludes?: string[];
   phone?: string;
   status?: "active" | "inactive";
   isActive?: boolean;
@@ -153,16 +156,34 @@ export interface EnrollmentItem {
   studentEmail?: string;
   programId: string | { _id: string; title: string; tuitionFee?: number; thumbnail?: string };
   programTitle: string;
+  className?: string;
+  level?: string;
+  section?: string;
+  fbMessengerName?: string;
+  codingExperience?: string;
   advisorId?: string | { _id: string; name: string; avatar?: string; title?: string };
   advisorName?: string;
   advisorAvatar?: string;
   status: "pending" | "approved" | "rejected" | "completed";
-  paymentMethod: "KBZPay" | "CB Pay" | "AYA Pay" | "Wave Pay" | "Bank Transfer";
+  paymentMethod:
+    | "KBZ Pay"
+    | "KBZ Mobile Banking"
+    | "AYA Pay"
+    | "AYA Mobile Banking"
+    | "KBZPay"
+    | "CB Pay"
+    | "Wave Pay"
+    | "Bank Transfer";
   paymentSlipUrl?: string;
   paymentDate: string;
   transactionId?: string;
   amountPaid: number;
   progressPercent: number;
+  progress?: number;
+  completedLessons?: number;
+  totalLessons?: number;
+  certificateCode?: string;
+  certificateIssuedAt?: string;
   notes?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -411,5 +432,6 @@ export interface SiteContactInfo {
   facebookUrl?: string;
   telegramUrl?: string;
   youtubeUrl?: string;
+  tiktokUrl?: string;
   note?: string;
 }

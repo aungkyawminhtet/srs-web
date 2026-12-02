@@ -49,6 +49,7 @@ export interface SyllabusModuleFormItem {
   description: string;
   hours?: number;
   topicsText: string;
+  status?: "pending" | "in_progress" | "completed";
 }
 
 export interface AdminProgramFormState {
@@ -78,31 +79,42 @@ export interface AdminProgramRow extends AdminProgramFormState {
   id: string;
   delivery: string;
   mentorsCount: number;
+  progress: number;
+  completedModules: number;
+  totalModules: number;
 }
 
 const BASE_SUBJECT_OPTIONS = [
-  "Mathematics",
-  "Science",
-  "English",
-  "Computer Science",
-  "Technology",
-  "Test preparation",
-  "Social Studies",
+  "Basic Coding",
+  "Scratch Coding",
+  "3D Modeling",
+  "ICT & Digital Literacy",
+  "Mobile App Development",
+  "Python",
+  "Web Design & Development",
+  "AI Exploration",
+  "Arduino",
+  "IoT & Robotics",
 ];
 
 const GRADE_OPTIONS = [
-  "K-3",
-  "4-6",
-  "7-9",
-  "10-12",
-  "Grades K-5",
-  "Grades 6-8",
-  "Grades 9-12",
-  "College / University",
+  "Age 5-7",
+  "Age 7-9",
+  "Age 8-10",
+  "Age 8+",
+  "Age 10-16",
+  "Age 10-17",
+  "Age 11-17",
+  "Age 11-18",
+  "Age 12-18",
+  "Level 1",
+  "Level 2",
+  "Level 3",
+  "Level 1+2",
   "All Levels",
 ];
 
-const FORMAT_OPTIONS = ["One-to-one", "Small group · 3–5", "Both formats"];
+const FORMAT_OPTIONS = ["Section 1", "Section 2", "Section 3", "One-on-One"];
 
 const ICON_OPTIONS = [
   { value: "BookOpen", label: "Book (General / Reading)" },
@@ -192,8 +204,8 @@ export default function AdminProgramsPage() {
     headline: "",
     subject: "General",
     subjectId: "",
-    grades: "Grades 9-12",
-    format: "One-to-one",
+    grades: "Level 1",
+    format: "Section 1",
     price: "",
     duration: "",
     lessonsCount: "",
@@ -272,9 +284,20 @@ export default function AdminProgramsPage() {
                 description: desc,
                 hours: m.hours,
                 topicsText: topicsArr.join("\n"),
+                status: m.status || "pending",
               };
             })
           : buildDefaultSyllabus(subjName);
+
+      const rawSyllabus = p.syllabus || [];
+      const totalModules = rawSyllabus.length;
+      const completedModules = rawSyllabus.filter(
+        (m) => m.status === "completed",
+      ).length;
+      const computedProgress =
+        totalModules > 0
+          ? Math.round((completedModules / totalModules) * 100)
+          : p.progress ?? 0;
 
       return {
         id: p._id,
@@ -297,6 +320,9 @@ export default function AdminProgramsPage() {
         syllabus: savedSyllabus,
         instructorIds: mergedInstructorIds,
         mentorsCount: mergedInstructorIds.length,
+        progress: computedProgress,
+        completedModules,
+        totalModules,
         state: statusVal,
         delivery: `${formatVal} · ${durationVal} · ${lessonsVal} lessons`,
         thumbnail: p.thumbnail || "",
@@ -406,6 +432,7 @@ export default function AdminProgramsPage() {
           .split("\n")
           .map((t) => t.trim())
           .filter(Boolean),
+        status: m.status || "pending",
       }));
 
     const overviewText =
@@ -638,6 +665,9 @@ export default function AdminProgramsPage() {
                   Pricing
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Progress
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
                   Status
                 </TableHead>
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">
@@ -671,6 +701,9 @@ export default function AdminProgramsPage() {
                       <Skeleton className="h-4 w-16" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
                       <Skeleton className="h-5 w-20 rounded-full" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4 text-right">
@@ -680,7 +713,7 @@ export default function AdminProgramsPage() {
                 ))
               ) : filteredPrograms.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-12 text-center">
+                  <TableCell colSpan={8} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <BookOpen className="w-8 h-8 text-slate-300" />
                       <p className="text-sm font-bold text-slate-700">
@@ -753,6 +786,29 @@ export default function AdminProgramsPage() {
 
                     <TableCell className="py-3.5 px-4 font-bold text-slate-900">
                       {program.price}
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4">
+                      <div className="w-28 space-y-1">
+                        <div className="flex items-center justify-between text-[11px] font-semibold">
+                          <span className="text-slate-600">
+                            {program.completedModules}/{program.totalModules}
+                          </span>
+                          <span className="font-mono font-bold text-sky-700">
+                            {program.progress}%
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              program.progress === 100
+                                ? "bg-emerald-500"
+                                : "bg-sky-500"
+                            }`}
+                            style={{ width: `${program.progress}%` }}
+                          />
+                        </div>
+                      </div>
                     </TableCell>
 
                     <TableCell className="py-3.5 px-4">

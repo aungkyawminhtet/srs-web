@@ -40,6 +40,7 @@ export interface ProgramPayload {
     description?: string;
     hours?: number;
     topics?: string[];
+    status?: "pending" | "in_progress" | "completed";
   }[];
 }
 

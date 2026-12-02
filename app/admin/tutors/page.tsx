@@ -78,6 +78,8 @@ interface InstructorFormState {
   experienceYears: number | "";
   rating: number;
   bio: string;
+  availability: string[];
+  sessionIncludes: string[];
   avatar: string;
   status: "active" | "inactive";
 }
@@ -126,6 +128,8 @@ export default function AdminTutorsPage() {
     experienceYears: "",
     rating: 4.9,
     bio: "",
+    availability: [],
+    sessionIncludes: [],
     avatar: "",
     status: "active",
   });
@@ -206,6 +210,8 @@ export default function AdminTutorsPage() {
       experienceYears: tutor.experienceYears ?? 5,
       rating: tutor.rating ?? 4.9,
       bio: tutor.bio || "",
+      availability: tutor.availability ? [...tutor.availability] : [],
+      sessionIncludes: tutor.sessionIncludes ? [...tutor.sessionIncludes] : [],
       avatar: tutor.avatar || "",
       status: isActive ? "active" : "inactive",
     });
@@ -296,6 +302,8 @@ export default function AdminTutorsPage() {
         formState.experienceYears === "" ? 0 : Number(formState.experienceYears),
       rating: Number(formState.rating) || 4.9,
       bio: formState.bio.trim(),
+      availability: formState.availability.map((s) => s.trim()).filter(Boolean),
+      sessionIncludes: formState.sessionIncludes.map((s) => s.trim()).filter(Boolean),
       avatar: formState.avatar,
       status: formState.status,
       isActive: formState.status === "active",
@@ -903,6 +911,64 @@ export default function AdminTutorsPage() {
                   placeholder="Enter short bio"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                 />
+              </div>
+
+              {/* Typical Availability Editor */}
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-700">
+                    Typical Availability (Weekly Schedule)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormState({
+                        ...formState,
+                        availability: [...formState.availability, ""],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 hover:text-sky-800 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Slot</span>
+                  </button>
+                </div>
+                {formState.availability.length === 0 ? (
+                  <p className="text-[11px] text-slate-400">
+                    No custom slots added. Click &quot;Add Slot&quot; to set weekly availability shown on the tutor detail page.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {formState.availability.map((slot, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={slot}
+                          onChange={(e) => {
+                            const next = [...formState.availability];
+                            next[idx] = e.target.value;
+                            setFormState({ ...formState, availability: next });
+                          }}
+                          placeholder="Enter availability slot"
+                          className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-sky-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormState({
+                              ...formState,
+                              availability: formState.availability.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          title="Remove slot"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

@@ -5,10 +5,13 @@ import Link from "next/link";
 import {
   GraduationCap,
   Plus,
-  Search,
   Eye,
   MessageSquare,
   X,
+  Award,
+  CheckCircle2,
+  Clock,
+  Circle,
 } from "lucide-react";
 import {
   Table,
@@ -20,10 +23,11 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMyEnrollmentsQuery, useProgramsQuery } from "@/hooks/api";
+import { useMyEnrollmentsQuery, useProgramsQuery, useProfileQuery } from "@/hooks/api";
 import type { EnrollmentItem, ProgramItem } from "@/lib/api/types";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/shared/TablePagination";
+import { CertificateModal } from "@/components/shared/CertificateModal";
 import {
   TableToolbar,
   SearchInput,
@@ -31,12 +35,14 @@ import {
 } from "@/components/shared/TableToolbar";
 
 export default function MyLearningPage() {
+  const { data: user } = useProfileQuery();
   const { data: enrollments, isLoading } = useMyEnrollmentsQuery();
   const { data: programs } = useProgramsQuery();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedEnrollment, setSelectedEnrollment] = useState<EnrollmentItem | null>(null);
+  const [certificateEnrollment, setCertificateEnrollment] = useState<EnrollmentItem | null>(null);
 
   const enrolledList = enrollments ?? [];
   const programList = programs ?? [];
@@ -47,6 +53,21 @@ export default function MyLearningPage() {
     return programList.find(
       (p) => p._id === progId || p.title === enr.programTitle
     );
+  };
+
+  const getEnrollmentProgress = (enr: EnrollmentItem, prog?: ProgramItem) => {
+    const syllabus = prog?.syllabus ?? [];
+    if (syllabus.length > 0) {
+      const completed = syllabus.filter((m) => m.status === "completed").length;
+      const pct = Math.round((completed / syllabus.length) * 100);
+      return { pct, completed, total: syllabus.length };
+    }
+    const fallbackPct = Number(enr.progress ?? enr.progressPercent ?? prog?.progress ?? 0);
+    return {
+      pct: Math.min(100, Math.max(0, fallbackPct)),
+      completed: enr.completedLessons ?? 0,
+      total: enr.totalLessons ?? 0,
+    };
   };
 
   const filtered = enrolledList.filter((enr) => {
@@ -148,11 +169,29 @@ export default function MyLearningPage() {
             ) : (
               pagination.pageItems.map((enr) => {
                 const prog = getLinkedProgram(enr);
-                const pct = Number((enr as any).progress ?? enr.progressPercent ?? 0);
+                const { pct, completed, total } = getEnrollmentProgress(enr, prog);
+                const hasCertificate =
+                  pct === 100 &&
+                  (enr.status === "approved" ||
+                    enr.status === "completed" ||
+                    Boolean(enr.certificateCode));
                 return (
                   <TableRow key={enr._id} className="hover:bg-slate-50/60">
                     <TableCell className="py-4 px-4 font-bold text-slate-900">
-                      {enr.programTitle}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{enr.programTitle}</span>
+                        {hasCertificate && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                            <Award className="w-3 h-3 text-amber-600" />
+                            <span>Certified</span>
+                          </span>
+                        )}
+                      </div>
+                      {(enr.level || enr.section) && (
+                        <div className="text-[11px] font-medium text-slate-500 mt-0.5">
+                          {[enr.level, enr.section].filter(Boolean).join(" · ")}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="py-4 px-3 text-slate-600">
                       {prog?.subject || prog?.category || "General"}
@@ -161,32 +200,54 @@ export default function MyLearningPage() {
                       {enr.advisorName || prog?.tutorName || "Assigned Advisor"}
                     </TableCell>
                     <TableCell className="py-4 px-3">
-                      <div className="flex items-center gap-2 min-w-[110px]">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-[#0A5C4C] rounded-full"
-                            style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-                          />
+                      <div className="space-y-1 min-w-[130px]">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                pct === 100 ? "bg-emerald-500" : "bg-sky-500"
+                              }`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="font-bold font-mono text-slate-700 w-9 text-right">
+                            {pct}%
+                          </span>
                         </div>
-                        <span className="font-bold text-slate-700 w-8">{pct}%</span>
+                        {total > 0 && (
+                          <div className="text-[10px] text-slate-400 font-medium">
+                            {completed}/{total} modules completed
+                          </div>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="py-4 px-3">
                       <Badge
                         variant="outline"
                         className={
-                          enr.status === "approved"
+                          enr.status === "approved" || enr.status === "completed"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200 capitalize"
                             : enr.status === "rejected"
                             ? "bg-rose-50 text-rose-700 border-rose-200 capitalize"
                             : "bg-amber-50 text-amber-800 border-amber-200 capitalize"
                         }
                       >
-                        {enr.status}
+                        {pct === 100 && enr.status === "approved" ? "Completed" : enr.status}
                       </Badge>
                     </TableCell>
                     <TableCell className="py-4 px-4 text-right">
                       <div className="inline-flex items-center justify-end gap-1.5">
+                        {hasCertificate && (
+                          <button
+                            type="button"
+                            onClick={() => setCertificateEnrollment(enr)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-bold cursor-pointer transition-colors"
+                            title="View Certificate of Completion"
+                          >
+                            <Award className="w-3.5 h-3.5 text-amber-600" />
+                            <span>Certificate</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedEnrollment(enr)}
@@ -199,7 +260,7 @@ export default function MyLearningPage() {
                           href={`/dashboard/messages?advisor=${encodeURIComponent(
                             enr.advisorName || prog?.tutorName || ""
                           )}`}
-                          className="p-1.5 rounded-lg hover:bg-emerald-50 text-[#0A5C4C]"
+                          className="p-1.5 rounded-lg hover:bg-sky-50 text-sky-700"
                           title="Message advisor"
                         >
                           <MessageSquare className="w-4 h-4" />
@@ -267,33 +328,146 @@ export default function MyLearningPage() {
               </Link>
             </div>
 
+            {(() => {
+              const { pct, completed, total } = getEnrollmentProgress(
+                selectedEnrollment,
+                activeProgram
+              );
+              const unlocked =
+                pct === 100 &&
+                (selectedEnrollment.status === "approved" ||
+                  selectedEnrollment.status === "completed" ||
+                  Boolean(selectedEnrollment.certificateCode));
+              return (
+                <div className="space-y-3">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-700">Program Progress</span>
+                      <span className="font-black font-mono text-sky-700">
+                        {pct}%{total > 0 ? ` (${completed}/${total} modules)` : ""}
+                      </span>
+                    </div>
+                    <div className="w-full h-2.5 bg-slate-200/70 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          pct === 100 ? "bg-emerald-500" : "bg-sky-500"
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {unlocked && (
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-sky-50 border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                          <Award className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <div className="text-xs font-black text-slate-900">
+                            Certificate of Completion Earned!
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            You completed all syllabus modules for this program.
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = selectedEnrollment;
+                          setSelectedEnrollment(null);
+                          setCertificateEnrollment(target);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors"
+                      >
+                        <Award className="w-3.5 h-3.5" />
+                        <span>View Certificate</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {activeProgram?.syllabus && activeProgram.syllabus.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Syllabus ({activeProgram.syllabus.length} Modules)
                 </h3>
                 <div className="space-y-2">
-                  {activeProgram.syllabus.map((mod, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl border border-slate-100 bg-slate-50/60 text-xs"
-                    >
-                      <div className="font-bold text-slate-900">
-                        Module {mod.moduleNumber || idx + 1}: {mod.title}
-                      </div>
-                      {(mod.description || mod.desc) && (
-                        <div className="text-slate-500 mt-0.5">
-                          {mod.description || mod.desc}
+                  {activeProgram.syllabus.map((mod, idx) => {
+                    const st = mod.status || "pending";
+                    return (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-xl border border-slate-100 bg-slate-50/60 text-xs flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900">
+                            Module {mod.moduleNumber || idx + 1}: {mod.title}
+                          </div>
+                          {(mod.description || mod.desc) && (
+                            <div className="text-slate-500 mt-0.5">
+                              {mod.description || mod.desc}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))}
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 border ${
+                            st === "completed"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : st === "in_progress"
+                              ? "bg-sky-50 text-sky-700 border-sky-200"
+                              : "bg-slate-100 text-slate-600 border-slate-200"
+                          }`}
+                        >
+                          {st === "completed" && <CheckCircle2 className="w-3 h-3" />}
+                          {st === "in_progress" && <Clock className="w-3 h-3" />}
+                          {st === "pending" && <Circle className="w-2.5 h-2.5" />}
+                          <span>
+                            {st === "completed"
+                              ? "Completed"
+                              : st === "in_progress"
+                              ? "In Progress"
+                              : "Pending"}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
         </div>
       )}
+
+      {/* Printable Certificate of Completion Modal */}
+      {certificateEnrollment && (() => {
+        const certProg = getLinkedProgram(certificateEnrollment);
+        return (
+          <CertificateModal
+            open={true}
+            onClose={() => setCertificateEnrollment(null)}
+            studentName={
+              certificateEnrollment.studentName || user?.name || "Student"
+            }
+            programTitle={certificateEnrollment.programTitle}
+            advisorName={
+              certificateEnrollment.advisorName ||
+              certProg?.tutorName ||
+              "Academic Faculty"
+            }
+            subject={certProg?.subject || certProg?.category}
+            modulesCount={
+              certProg?.syllabus?.length || certificateEnrollment.totalLessons
+            }
+            certificateCode={certificateEnrollment.certificateCode}
+            issuedAt={certificateEnrollment.certificateIssuedAt}
+          />
+        );
+      })()}
     </div>
   );
 }

@@ -19,9 +19,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Fun & Learn | 1:1 Online Tutoring & Education Platform",
+  title: "Technoverse Myanmar | Coding, AI, Robotics & Online Learning",
   description:
-    "A little guidance. A brighter future. Expert 1:1 tutoring tailored to match and nurture your child's pace.",
+    "Online coding, 3D modeling, ICT, AI exploration, Arduino, and IoT robotics classes for kids and young learners in Myanmar.",
 };
 
 export default function RootLayout({
