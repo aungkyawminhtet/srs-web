@@ -451,14 +451,14 @@ export default function AdminSubjectsPage() {
 
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Link
+                        {/* <Link
                           href={`/subjects/${(subject.code || subject._id).toLowerCase()}`}
                           target="_blank"
                           title="View live client page"
                           className="p-1.5 text-slate-400 hover:text-teal-600 hover:bg-teal-50 rounded-lg transition-colors"
                         >
                           <ExternalLink className="w-4 h-4" />
-                        </Link>
+                        </Link> */}
                         <button
                           onClick={() => openEditModal(subject)}
                           title="Edit subject & connected programs"
@@ -533,7 +533,7 @@ export default function AdminSubjectsPage() {
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="e.g. Computer Science"
+                    placeholder="Enter subject name"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#0A5C4C]/20 focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -545,7 +545,7 @@ export default function AdminSubjectsPage() {
                     required
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value)}
-                    placeholder="e.g. CS"
+                    placeholder="Enter code"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono uppercase focus:outline-hidden focus:ring-2 focus:ring-[#0A5C4C]/20 focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -590,7 +590,7 @@ export default function AdminSubjectsPage() {
                   rows={3}
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
-                  placeholder="Summarize key learning objectives and topics covered..."
+                  placeholder="Enter description"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-[#0A5C4C]/20 resize-none"
                 />
               </div>

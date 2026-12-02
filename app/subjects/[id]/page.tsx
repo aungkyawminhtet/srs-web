@@ -345,14 +345,6 @@ export default function SubjectDetailPage() {
             </div>
           </section>
         )}
-
-        <ConsultationBanner
-          eyebrow="FIND THE RIGHT STARTING POINT"
-          title={`Curious about our ${subjectTitle} tracks?`}
-          subtitle="We'll recommend an ideal learning plan based on your student's school curriculum and goals."
-          buttonText="Book a free consultation"
-          href="/consultation"
-        />
       </main>
 
       <Footer />

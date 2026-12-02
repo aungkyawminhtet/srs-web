@@ -30,38 +30,7 @@ interface LearnerAttendanceItem {
   note: string;
 }
 
-const LEARNERS: LearnerAttendanceItem[] = [
-  {
-    id: "L-1",
-    name: "Emma Thant",
-    program: "Algebra I",
-    tutor: "Lin Chen",
-    attendance: "8 / 8 (100%)",
-    practice: "78% · ↑ 14 pts",
-    report: "Shared",
-    note: "Emma is explaining her steps more clearly. Next focus: translating word problems into equations.",
-  },
-  {
-    id: "L-2",
-    name: "Noah Thant",
-    program: "Science explorers",
-    tutor: "Thiri Aung",
-    attendance: "4 / 4 (100%)",
-    practice: "82% · ↑ 8 pts",
-    report: "Due soon",
-    note: "Great curiosity during water and materials experiment. Completed journal entry on time.",
-  },
-  {
-    id: "L-3",
-    name: "Liam Patel",
-    program: "Math foundations",
-    tutor: "Priya Shah",
-    attendance: "7 / 8 (88%)",
-    practice: "74% · ↑ 6 pts",
-    report: "Overdue",
-    note: "Steady progress on fraction operations; monthly summary pending tutor submission.",
-  },
-];
+const LEARNERS: LearnerAttendanceItem[] = [];
 
 export default function AdminAttendancePage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -116,7 +85,7 @@ export default function AdminAttendancePage() {
             Attendance (30d)
           </div>
           <div className="text-2xl sm:text-3xl font-black text-[#0A5C4C] mt-1 font-display">
-            96%
+            0%
           </div>
         </div>
 
@@ -125,7 +94,7 @@ export default function AdminAttendancePage() {
             Lesson notes complete
           </div>
           <div className="text-2xl sm:text-3xl font-black text-[#0B1E2B] mt-1 font-display">
-            92%
+            0%
           </div>
         </div>
 
@@ -171,9 +140,9 @@ export default function AdminAttendancePage() {
             onChange={setProgramFilter}
             options={[
               { value: "all", label: "All Programs" },
-              { value: "Algebra I", label: "Algebra I" },
-              { value: "Science explorers", label: "Science explorers" },
-              { value: "Math foundations", label: "Math foundations" },
+              ...Array.from(new Set(LEARNERS.map((l) => l.program))).map(
+                (p) => ({ value: p, label: p })
+              ),
             ]}
           />
           <FilterSelect
@@ -213,7 +182,7 @@ export default function AdminAttendancePage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700">
+            <TableBody className="divide-y divide-slate-100">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
                   <TableCell
@@ -225,7 +194,7 @@ export default function AdminAttendancePage() {
                 </TableRow>
               ) : (
                 pagination.pageItems.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-slate-50/80">
+                  <TableRow key={item.id} className="hover:bg-slate-50/70">
                     <TableCell className="py-3.5 px-4 font-bold text-[#0B1E2B]">
                       {item.name}
                     </TableCell>

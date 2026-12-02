@@ -31,69 +31,7 @@ interface ResourceItem {
   instructions: string;
 }
 
-const INITIAL_RESOURCES: ResourceItem[] = [
-  {
-    id: "RES-031",
-    name: "Multi-step equations · Practice 03",
-    program: "Algebra I",
-    tutor: "Lin Chen",
-    type: "Worksheet",
-    version: "v1.2",
-    state: "Published",
-    instructions:
-      "Show your steps. Check each solution by substituting it into the equation.",
-  },
-  {
-    id: "RES-032",
-    name: "Graph it: slope & intercepts",
-    program: "Algebra I",
-    tutor: "Lin Chen",
-    type: "Interactive",
-    version: "v1.0",
-    state: "Published",
-    instructions: "Drag points to plot the line and discover the slope m.",
-  },
-  {
-    id: "RES-033",
-    name: "Equation warm-up",
-    program: "Algebra I",
-    tutor: "Lin Chen",
-    type: "Quiz",
-    version: "v2.1",
-    state: "Published",
-    instructions: "Quick 8-question warm-up before live session.",
-  },
-  {
-    id: "RES-045",
-    name: "Water & materials · Lesson guide",
-    program: "Science explorers",
-    tutor: "Thiri Aung",
-    type: "Lesson guide",
-    version: "v1.3",
-    state: "Published",
-    instructions: "Hands-on guided experiment protocol for Grade 3–6.",
-  },
-  {
-    id: "RES-058",
-    name: "Find your evidence",
-    program: "Reading & writing",
-    tutor: "Daniel Brooks",
-    type: "Worksheet",
-    version: "v1.1",
-    state: "In review",
-    instructions: "Highlight quotes that directly support your central thesis.",
-  },
-  {
-    id: "RES-062",
-    name: "Loops & patterns",
-    program: "Creative computing",
-    tutor: "Alex Rivera",
-    type: "Project",
-    version: "v0.3",
-    state: "Draft",
-    instructions: "Build a geometric spiral pattern using nested loops.",
-  },
-];
+const INITIAL_RESOURCES: ResourceItem[] = [];
 
 export default function AdminContentPage() {
   const [resources, setResources] = useState<ResourceItem[]>(INITIAL_RESOURCES);
@@ -104,8 +42,8 @@ export default function AdminContentPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [form, setForm] = useState({
     name: "",
-    program: "Algebra I",
-    tutor: "Lin Chen",
+    program: "",
+    tutor: "",
     type: "Worksheet" as ResourceItem["type"],
     state: "Published" as ResourceItem["state"],
     instructions: "",
@@ -273,7 +211,7 @@ export default function AdminContentPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700">
+            <TableBody className="divide-y divide-slate-100">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
                   <TableCell

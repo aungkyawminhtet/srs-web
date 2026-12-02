@@ -72,7 +72,7 @@ export default function HelpSupportPage() {
             Frequently Asked Questions
           </h2>
 
-          <Accordion className="divide-y divide-slate-700">
+          <Accordion className="divide-y divide-slate-100">
             {FAQS.map((faq, idx) => (
               <AccordionItem
                 key={idx}

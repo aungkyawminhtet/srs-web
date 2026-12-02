@@ -19,10 +19,16 @@ export function useMyEnrollmentsQuery() {
   });
 }
 
-export function useAllEnrollmentsQuery(filters?: EnrollmentsFilterParams) {
+export function useAllEnrollmentsQuery(
+  filters?: EnrollmentsFilterParams,
+  enabled = true
+) {
   return useQuery({
     queryKey: queryKeys.enrollments.list(filters),
     queryFn: () => getEnrollmentList(filters),
+    enabled,
+    refetchInterval: enabled ? 60_000 : false,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -45,6 +51,7 @@ export function useCreateEnrollmentMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.schedules.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.assignments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.library.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       broadcastDbSync("enrollments");
     },
   });
@@ -66,6 +73,7 @@ export function useUpdateEnrollmentStatusMutation() {
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.my });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.detail(variables.id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       broadcastDbSync("enrollments");
     },
   });
@@ -78,6 +86,7 @@ export function useDeleteEnrollmentMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.enrollments.my });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       broadcastDbSync("enrollments");
     },
   });

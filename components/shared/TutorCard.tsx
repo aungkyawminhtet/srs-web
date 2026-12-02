@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowUpRight, GraduationCap, Star } from "lucide-react";
 
 export interface UnifiedTutorDisplay {
@@ -29,11 +32,12 @@ export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
     "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80";
 
   const ratingVal = typeof tutor.rating === "number" ? tutor.rating : 4.9;
-  const countVal = tutor.sessionCount || (tutor.experienceYears ? `${tutor.experienceYears}y exp` : "12+");
+  const countVal =
+    tutor.sessionCount ||
+    (tutor.experienceYears ? `${tutor.experienceYears}y exp` : "12+");
   const roleDisplay = tutor.title || tutor.role || "Academic Mentor";
   const educationDisplay = tutor.education || "Certified Academic Instructor";
 
-  // Normalize subjects badges strictly from tutor data
   const subjectList: string[] =
     tutor.subjects && tutor.subjects.length > 0
       ? tutor.subjects.map((s: any) => (typeof s === "string" ? s : s.title))
@@ -46,14 +50,18 @@ export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
           .filter(Boolean)
       : [];
 
-  const languagesList = tutor.languages && tutor.languages.length > 0
-    ? tutor.languages.join(" & ")
-    : "English";
+  const languagesList =
+    tutor.languages && tutor.languages.length > 0
+      ? tutor.languages.join(" & ")
+      : "English";
 
   return (
-    <div className="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
+    <motion.div
+      whileHover={{ y: -4 }}
+      transition={{ type: "spring", stiffness: 420, damping: 32, mass: 0.6 }}
+      className="bg-white dark:bg-[#111f2c] rounded-3xl overflow-hidden border border-sky-100/90 dark:border-slate-700/70 shadow-sm hover:shadow-xl hover:shadow-sky-500/10 hover:border-sky-300/80 transition-[border-color,box-shadow] duration-200 flex flex-col justify-between group h-full transform-gpu"
+    >
       <div>
-        {/* Photo Container */}
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -61,12 +69,10 @@ export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
             alt={tutor.name || "Tutor avatar"}
             className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
           />
-          {/* Top-left Grade Badge */}
           <div className="absolute top-3.5 left-3.5 bg-white/95 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-semibold text-slate-700 shadow-xs">
             {tutor.gradeRange || "Grades 6–12"}
           </div>
 
-          {/* Top-right Star Rating Badge */}
           <div className="absolute top-3.5 right-3.5 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-xs font-bold text-slate-800 flex items-center gap-1 shadow-xs">
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
             <span>{ratingVal.toFixed(1)}</span>
@@ -74,27 +80,25 @@ export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
           </div>
         </div>
 
-        {/* Content Body */}
         <div className="p-6 sm:p-7">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0A5C4C] mb-1.5">
-            <GraduationCap className="w-4 h-4 text-[#0A5C4C] shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-600 mb-1.5">
+            <GraduationCap className="w-4 h-4 text-sky-600 shrink-0" />
             <span className="truncate">{educationDisplay}</span>
           </div>
 
-          <h3 className="text-2xl font-bold text-slate-900 mb-1 group-hover:text-[#0A5C4C] transition-colors font-display">
+          <h3 className="text-2xl font-bold text-slate-900 mb-1 group-hover:text-sky-600 transition-colors font-display">
             {tutor.name}
           </h3>
 
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#0A5C4C] mb-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-sky-600 mb-3">
             {roleDisplay} • {languagesList}
           </div>
 
-          {/* Subject Badges */}
           <div className="flex flex-wrap gap-1.5 pt-1">
             {subjectList.slice(0, 3).map((subName, sIdx) => (
               <span
                 key={sIdx}
-                className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#EAF5F2] text-[#0A5C4C]"
+                className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-100"
               >
                 {subName}
               </span>
@@ -103,17 +107,16 @@ export function TutorCard({ tutor }: { tutor: UnifiedTutorDisplay | any }) {
         </div>
       </div>
 
-      {/* Full-width Action Link Button */}
       <div className="px-6 pb-6 pt-2">
         <Link
           href={`/tutors/${tutorId}`}
-          className="w-full py-3.5 rounded-full bg-[#0B1E2B] dark:bg-[#0A5C4C] hover:bg-[#0A5C4C] dark:hover:bg-[#0B6B58] text-white text-sm font-bold transition-all flex items-center justify-center gap-2 group/btn shadow-xs hover:shadow"
+          className="w-full py-3.5 rounded-full bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-700 hover:to-blue-700 text-white text-sm font-bold transition-all flex items-center justify-center gap-2 group/btn shadow-sm hover:shadow-md hover:shadow-sky-500/20"
         >
           <span>Meet {firstName}</span>
           <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
         </Link>
       </div>
-    </div>
+    </motion.div>
   );
 }
 export default TutorCard;

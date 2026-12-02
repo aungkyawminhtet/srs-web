@@ -15,6 +15,7 @@ export interface CreateEnrollmentPayload {
 export interface EnrollmentsFilterParams {
   status?: string;
   studentId?: string;
+  summary?: string;
 }
 
 /**

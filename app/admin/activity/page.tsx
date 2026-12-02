@@ -11,6 +11,9 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useActivitiesQuery } from "@/hooks/api";
+import type { ActivityLogItem } from "@/lib/api/types";
 import { usePagination } from "@/hooks/usePagination";
 import { TablePagination } from "@/components/shared/TablePagination";
 import {
@@ -19,87 +22,51 @@ import {
   FilterSelect,
 } from "@/components/shared/TableToolbar";
 
-interface AuditEventItem {
-  id: string;
-  time: string;
-  event: string;
-  record: string;
-  actor: string;
-  category: "Permissions" | "Scheduling" | "Billing" | "Content";
-  result: "Updated" | "Delivered" | "Blocked" | "Pending";
-  details: string;
+function getResultBadgeClass(result: ActivityLogItem["result"]): string {
+  switch (result) {
+    case "Approved":
+    case "Completed":
+    case "Created":
+    case "Updated":
+      return "bg-emerald-100 text-emerald-800 border-emerald-200";
+    case "Rejected":
+    case "Deleted":
+      return "bg-rose-100 text-rose-800 border-rose-200";
+    default:
+      return "bg-amber-100 text-amber-800 border-amber-200";
+  }
 }
 
-const AUDIT_EVENTS: AuditEventItem[] = [
-  {
-    id: "EVT-281105-031",
-    time: "Nov 5 · 3:15 PM",
-    event: "Staff permission scope changed",
-    record: "Sofia Diaz · Coordinator",
-    actor: "Jamie Lee",
-    category: "Permissions",
-    result: "Updated",
-    details:
-      "Granted Families & Lessons management access for November onboarding.",
-  },
-  {
-    id: "EVT-281105-028",
-    time: "Nov 5 · 3:05 PM",
-    event: "Lesson scheduling overlap prevented",
-    record: "Wei Zhang · Algebra I",
-    actor: "Sofia Diaz",
-    category: "Scheduling",
-    result: "Blocked",
-    details:
-      "Validation prevented tutor buffer overlap on Thursday 5:30 PM slot.",
-  },
-  {
-    id: "EVT-281105-024",
-    time: "Nov 5 · 2:45 PM",
-    event: "Lesson notes shared with guardian",
-    record: "Emma Thant · Algebra I",
-    actor: "Lin Chen",
-    category: "Content",
-    result: "Delivered",
-    details:
-      "Session progress and practice summary delivered to guardian portal.",
-  },
-  {
-    id: "EVT-281105-020",
-    time: "Nov 5 · 2:30 PM",
-    event: "Enrollment payment submitted",
-    record: "INV-26011 · Algebra I",
-    actor: "Morgan Reed",
-    category: "Billing",
-    result: "Pending",
-    details:
-      "Payment receipt uploaded and queued for administrator verification.",
-  },
-];
-
 export default function AdminActivityHistoryPage() {
+  const { data: activities, isLoading } = useActivitiesQuery();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [resultFilter, setResultFilter] = useState("all");
-  const [viewingEvent, setViewingEvent] = useState<AuditEventItem | null>(null);
+  const [viewingEvent, setViewingEvent] = useState<ActivityLogItem | null>(null);
+
+  const items = activities ?? [];
 
   const filteredEvents = useMemo(() => {
-    return AUDIT_EVENTS.filter((item) => {
-      if (categoryFilter !== "all" && item.category !== categoryFilter)
+    return items.filter((item) => {
+      if (categoryFilter !== "all" && item.category !== categoryFilter) {
         return false;
-      if (resultFilter !== "all" && item.result !== resultFilter) return false;
+      }
+      if (resultFilter !== "all" && item.result !== resultFilter) {
+        return false;
+      }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         return (
           item.event.toLowerCase().includes(q) ||
           item.record.toLowerCase().includes(q) ||
-          item.actor.toLowerCase().includes(q) ||
-          item.id.toLowerCase().includes(q)
+          item.actorName.toLowerCase().includes(q) ||
+          item.eventCode.toLowerCase().includes(q) ||
+          item.details.toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [searchQuery, categoryFilter, resultFilter]);
+  }, [items, searchQuery, categoryFilter, resultFilter]);
 
   const pagination = usePagination(filteredEvents, 50);
   const hasActiveFilters =
@@ -107,16 +74,44 @@ export default function AdminActivityHistoryPage() {
     categoryFilter !== "all" ||
     resultFilter !== "all";
 
+  const handleExportCsv = () => {
+    if (filteredEvents.length === 0) return;
+    const headers = ["Event Code", "Time", "Event", "Record", "Actor", "Role", "Category", "Result", "Details"];
+    const rows = filteredEvents.map((e) => [
+      e.eventCode,
+      new Date(e.createdAt).toLocaleString(),
+      e.event,
+      e.record,
+      e.actorName,
+      e.actorRole,
+      e.category,
+      e.result,
+      e.details,
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `activity-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6 pb-12 font-sans">
-      {/* Clean Single-Line Header */}
+      {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">
           Activity history
         </h1>
         <button
           type="button"
-          className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
+          onClick={handleExportCsv}
+          disabled={filteredEvents.length === 0}
+          className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-2xs transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5 text-[#0A5C4C]" />
           <span>Export Log</span>
@@ -127,21 +122,21 @@ export default function AdminActivityHistoryPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Audit Events
+            Total Events
           </div>
           <div className="text-2xl font-black text-[#0B1E2B] mt-1 font-display">
-            {AUDIT_EVENTS.length}
+            {items.length}
           </div>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Completed Changes
+            Approvals &amp; Updates
           </div>
           <div className="text-2xl font-black text-[#0A5C4C] mt-1 font-display">
             {
-              AUDIT_EVENTS.filter(
-                (e) => e.result === "Updated" || e.result === "Delivered",
+              items.filter((e) =>
+                ["Approved", "Completed", "Created", "Updated"].includes(e.result)
               ).length
             }
           </div>
@@ -149,10 +144,13 @@ export default function AdminActivityHistoryPage() {
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
           <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Blocked Actions
+            Rejected / Deleted
           </div>
           <div className="text-2xl font-black text-rose-700 mt-1 font-display">
-            {AUDIT_EVENTS.filter((e) => e.result === "Blocked").length}
+            {
+              items.filter((e) => ["Rejected", "Deleted"].includes(e.result))
+                .length
+            }
           </div>
         </div>
       </div>
@@ -164,7 +162,7 @@ export default function AdminActivityHistoryPage() {
             <SearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search event, actor, record..."
+              placeholder="Search event, record, actor..."
             />
           }
           showReset={hasActiveFilters}
@@ -180,10 +178,14 @@ export default function AdminActivityHistoryPage() {
             onChange={setCategoryFilter}
             options={[
               { value: "all", label: "All Categories" },
-              { value: "Permissions", label: "Permissions" },
-              { value: "Scheduling", label: "Scheduling" },
-              { value: "Billing", label: "Billing" },
-              { value: "Content", label: "Content" },
+              { value: "Role", label: "Role" },
+              { value: "Payment", label: "Payment" },
+              { value: "Consultation", label: "Consultation" },
+              { value: "User", label: "User" },
+              { value: "Program", label: "Program" },
+              { value: "Subject", label: "Subject" },
+              { value: "Tutor", label: "Tutor" },
+              { value: "Schedule", label: "Schedule" },
             ]}
           />
           <FilterSelect
@@ -192,10 +194,13 @@ export default function AdminActivityHistoryPage() {
             onChange={setResultFilter}
             options={[
               { value: "all", label: "All" },
+              { value: "Approved", label: "Approved" },
+              { value: "Completed", label: "Completed" },
+              { value: "Created", label: "Created" },
               { value: "Updated", label: "Updated" },
-              { value: "Delivered", label: "Delivered" },
               { value: "Pending", label: "Pending" },
-              { value: "Blocked", label: "Blocked" },
+              { value: "Rejected", label: "Rejected" },
+              { value: "Deleted", label: "Deleted" },
             ]}
           />
         </TableToolbar>
@@ -208,13 +213,16 @@ export default function AdminActivityHistoryPage() {
                   Time
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
-                  Event &amp; Record
+                  Event
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
-                  Category
+                  Record
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
                   Actor
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Category
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
                   Result
@@ -224,57 +232,98 @@ export default function AdminActivityHistoryPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700">
-              {pagination.pageItems.length === 0 ? (
+            <TableBody className="divide-y divide-slate-100">
+              {isLoading ? (
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-28" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-40 mb-1" />
+                      <Skeleton className="h-3 w-24" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4 text-right">
+                      <Skeleton className="h-7 w-8 ml-auto rounded-lg" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : filteredEvents.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
-                    className="py-10 text-center text-slate-400"
+                    colSpan={7}
+                    className="py-12 text-center text-slate-400"
                   >
-                    No audit events match your filters.
+                    No activity recorded yet. Changes to roles, payments, consultations, programs, subjects, tutors, and schedules appear here automatically.
                   </TableCell>
                 </TableRow>
               ) : (
-                pagination.pageItems.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-slate-50/80">
-                    <TableCell className="py-3.5 px-4 text-slate-500 font-medium whitespace-nowrap">
-                      {item.time}
+                pagination.pageItems.map((evt) => (
+                  <TableRow
+                    key={evt._id}
+                    className="hover:bg-slate-50/70 transition-colors"
+                  >
+                    <TableCell className="py-3.5 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                      {new Date(evt.createdAt).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
-                      <div className="font-bold text-[#0B1E2B]">
-                        {item.event}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        {item.id} · {item.record}
+                      <div className="font-bold text-slate-900">{evt.event}</div>
+                      <div className="text-[11px] font-mono text-slate-400">
+                        {evt.eventCode}
                       </div>
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-600">
-                      {item.category}
+                    <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
+                      {evt.record}
                     </TableCell>
-                    <TableCell className="py-3.5 px-4 text-slate-700 font-medium">
-                      {item.actor}
+                    <TableCell className="py-3.5 px-4">
+                      <div className="font-semibold text-slate-800">
+                        {evt.actorName}
+                      </div>
+                      <div className="text-[11px] text-slate-400 capitalize">
+                        {evt.actorRole.replace("_", " ")}
+                      </div>
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
                       <Badge
-                        variant="secondary"
-                        className={`border-none font-semibold text-[11px] ${
-                          item.result === "Updated" ||
-                          item.result === "Delivered"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : item.result === "Blocked"
-                              ? "bg-rose-100 text-rose-800"
-                              : "bg-amber-100 text-amber-800"
-                        }`}
+                        variant="outline"
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border-slate-200"
                       >
-                        {item.result}
+                        {evt.category}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
+                      <Badge
+                        variant="outline"
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${getResultBadgeClass(
+                          evt.result
+                        )}`}
+                      >
+                        {evt.result}
                       </Badge>
                     </TableCell>
                     <TableCell className="py-3.5 px-4 text-right">
                       <button
                         type="button"
-                        onClick={() => setViewingEvent(item)}
+                        onClick={() => setViewingEvent(evt)}
                         className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 cursor-pointer"
-                        title="Inspect Event"
+                        title="View Details"
                       >
                         <Eye className="w-4 h-4" />
                       </button>
@@ -296,10 +345,10 @@ export default function AdminActivityHistoryPage() {
         />
       </div>
 
-      {/* Inspect Modal */}
+      {/* View Event Modal */}
       {viewingEvent && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl relative">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-slate-200 shadow-2xl relative space-y-4">
             <button
               type="button"
               onClick={() => setViewingEvent(null)}
@@ -307,23 +356,78 @@ export default function AdminActivityHistoryPage() {
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="text-[11px] font-mono text-slate-400">
-              {viewingEvent.id} · {viewingEvent.time}
+
+            <div className="space-y-1 pr-8">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono font-bold text-slate-400">
+                  {viewingEvent.eventCode}
+                </span>
+                <Badge
+                  variant="outline"
+                  className={`px-2 py-0 rounded-full text-[10px] font-bold ${getResultBadgeClass(
+                    viewingEvent.result
+                  )}`}
+                >
+                  {viewingEvent.result}
+                </Badge>
+              </div>
+              <h3 className="text-lg font-black text-[#0B1E2B] font-display">
+                {viewingEvent.event}
+              </h3>
             </div>
-            <h3 className="text-lg font-black text-[#0B1E2B] font-display mt-0.5">
-              {viewingEvent.event}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Actor: {viewingEvent.actor} · Record: {viewingEvent.record}
-            </p>
-            <p className="text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-100 mt-4 leading-relaxed">
-              {viewingEvent.details}
-            </p>
-            <div className="mt-5 flex justify-end">
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Actor
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 font-bold text-slate-900">
+                  {viewingEvent.actorName}
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Category
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 font-bold text-slate-900">
+                  {viewingEvent.category}
+                </div>
+              </div>
+              <div className="col-span-2 space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Record
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 font-bold text-slate-900">
+                  {viewingEvent.record}
+                </div>
+              </div>
+              <div className="col-span-2 space-y-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Time
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 font-bold text-slate-900">
+                  {new Date(viewingEvent.createdAt).toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Details
+              </div>
+              <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">
+                {viewingEvent.details || "No additional details recorded."}
+              </p>
+            </div>
+
+            <div className="flex justify-end pt-1">
               <button
                 type="button"
                 onClick={() => setViewingEvent(null)}
-                className="px-4 py-2 bg-[#0A5C4C] text-white text-xs font-bold rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-[#0B1E2B] text-white text-xs font-bold rounded-xl cursor-pointer"
               >
                 Close
               </button>

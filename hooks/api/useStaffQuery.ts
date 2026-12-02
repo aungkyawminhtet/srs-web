@@ -23,6 +23,7 @@ export function useCreateStaffMutation() {
     mutationFn: (payload: CreateStaffPayload) => createStaffAccount(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.staff.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       broadcastDbSync("staff");
     },
   });
@@ -36,6 +37,7 @@ export function useUpdateStaffMutation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.staff.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.auth.profile });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       broadcastDbSync("staff");
     },
   });
@@ -47,6 +49,7 @@ export function useDeleteStaffMutation() {
     mutationFn: (id: string) => deleteStaffAccount(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.staff.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       broadcastDbSync("staff");
     },
   });

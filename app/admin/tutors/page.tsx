@@ -75,7 +75,7 @@ interface InstructorFormState {
   subjectIds: string[];
   programIds: string[];
   education: string;
-  experienceYears: number;
+  experienceYears: number | "";
   rating: number;
   bio: string;
   avatar: string;
@@ -118,12 +118,12 @@ export default function AdminTutorsPage() {
     email: "",
     password: "",
     phone: "",
-    title: "Academic Instructor & Mentor",
+    title: "",
     customSubjectText: "",
     subjectIds: [],
     programIds: [],
-    education: "Certified Academic Instructor",
-    experienceYears: 5,
+    education: "",
+    experienceYears: "",
     rating: 4.9,
     bio: "",
     avatar: "",
@@ -285,18 +285,17 @@ export default function AdminTutorsPage() {
       email: formState.email.trim().toLowerCase(),
       password: formState.password.trim() || undefined,
       phone: formState.phone.trim(),
-      title: formState.title.trim() || "Academic Instructor & Mentor",
-      role: formState.title.trim() || "Academic Instructor & Mentor",
+      title: formState.title.trim(),
+      role: formState.title.trim(),
       subject: finalSpecs[0],
       specialization: finalSpecs,
       subjectIds: formState.subjectIds,
       programIds: formState.programIds,
-      education: formState.education.trim() || "Certified Academic Instructor",
-      experienceYears: Number(formState.experienceYears) || 5,
+      education: formState.education.trim(),
+      experienceYears:
+        formState.experienceYears === "" ? 0 : Number(formState.experienceYears),
       rating: Number(formState.rating) || 4.9,
-      bio:
-        formState.bio.trim() ||
-        "Dedicated mentor focused on conceptual clarity and student confidence.",
+      bio: formState.bio.trim(),
       avatar: formState.avatar,
       status: formState.status,
       isActive: formState.status === "active",
@@ -487,7 +486,7 @@ export default function AdminTutorsPage() {
                 <TableHead className="py-3.5 px-4 text-right font-bold text-slate-500">Actions</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`tutor-skel-${idx}`}>
@@ -718,7 +717,7 @@ export default function AdminTutorsPage() {
               </div>
             )}
 
-            <form onSubmit={handleSaveSubmit} className="space-y-5 text-xs">
+            <form onSubmit={handleSaveSubmit} autoComplete="off" className="space-y-5 text-xs">
               <ImageUploadField
                 label="Profile Photo"
                 value={formState.avatar}
@@ -739,7 +738,7 @@ export default function AdminTutorsPage() {
                     required
                     value={formState.name}
                     onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                    placeholder="e.g. Lin Chen"
+                    placeholder="Enter full name"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -751,9 +750,10 @@ export default function AdminTutorsPage() {
                   <input
                     type="email"
                     required
+                    autoComplete="off"
                     value={formState.email}
                     onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                    placeholder="lin.chen@funandlearn.edu"
+                    placeholder="Enter login email"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -767,12 +767,13 @@ export default function AdminTutorsPage() {
                   </label>
                   <input
                     type="password"
+                    autoComplete="new-password"
                     value={formState.password}
                     onChange={(e) => setFormState({ ...formState, password: e.target.value })}
                     placeholder={
                       formMode === "edit"
-                        ? "Leave blank to keep current password"
-                        : "Default: teach2026! (if left blank)"
+                        ? "Enter new password"
+                        : "Enter password"
                     }
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
@@ -786,7 +787,7 @@ export default function AdminTutorsPage() {
                     type="text"
                     value={formState.title}
                     onChange={(e) => setFormState({ ...formState, title: e.target.value })}
-                    placeholder="Senior Database & CS Mentor"
+                    placeholder="Enter title / role"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -799,7 +800,7 @@ export default function AdminTutorsPage() {
                     type="tel"
                     value={formState.phone}
                     onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="Enter phone number"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -815,8 +816,12 @@ export default function AdminTutorsPage() {
                       max={50}
                       value={formState.experienceYears}
                       onChange={(e) =>
-                        setFormState({ ...formState, experienceYears: Number(e.target.value) })
+                        setFormState({
+                          ...formState,
+                          experienceYears: e.target.value ? Number(e.target.value) : "",
+                        })
                       }
+                      placeholder="Enter years"
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -869,33 +874,12 @@ export default function AdminTutorsPage() {
                   </label>
                   <MultiFormSelect
                     values={formState.programIds}
-                    onChange={(nextProgIds) => {
-                      // Auto-include linked subject if a new program was added
-                      const addedId = nextProgIds.find(
-                        (id) => !formState.programIds.includes(id)
-                      );
-                      let nextSubjIds = formState.subjectIds;
-                      if (addedId) {
-                        const prog = (dbPrograms || []).find((p) => p._id === addedId);
-                        const progSubjId = extractId(prog?.subjectId);
-                        const matchedSubj =
-                          (dbSubjects || []).find((s) => s._id === progSubjId) ||
-                          (dbSubjects || []).find(
-                            (s) =>
-                              prog?.subject &&
-                              (s.name || s.title || "").toLowerCase() ===
-                                prog.subject.toLowerCase()
-                          );
-                        if (matchedSubj && !nextSubjIds.includes(matchedSubj._id)) {
-                          nextSubjIds = [...nextSubjIds, matchedSubj._id];
-                        }
-                      }
+                    onChange={(nextProgIds) =>
                       setFormState({
                         ...formState,
                         programIds: nextProgIds,
-                        subjectIds: nextSubjIds,
-                      });
-                    }}
+                      })
+                    }
                     noneLabel="None"
                     options={(dbPrograms || []).map((prog) => ({
                       value: prog._id,
@@ -910,13 +894,13 @@ export default function AdminTutorsPage() {
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">
-                  Short Bio (Displayed on compact mentor card &amp; profile)
+                  Short Bio
                 </label>
                 <textarea
                   rows={2}
                   value={formState.bio}
                   onChange={(e) => setFormState({ ...formState, bio: e.target.value })}
-                  placeholder="Concise 1–2 line mentor bio shown on Program & Subject detail cards..."
+                  placeholder="Enter short bio"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                 />
               </div>

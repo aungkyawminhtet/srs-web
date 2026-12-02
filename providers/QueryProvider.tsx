@@ -32,10 +32,10 @@ export function QueryProvider({ children }: QueryProviderProps) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 1000 * 60 * 2, // 2 minutes fresh cache for instant page switches
+            staleTime: 1000 * 60 * 3, // 3 minutes fresh cache for instant page switches
             gcTime: 1000 * 60 * 15, // Keep inactive queries in memory for 15 minutes
             refetchOnWindowFocus: false,
-            refetchOnMount: true, // Uses cached data instantly when fresh
+            refetchOnMount: false, // Serve cached data instantly without re-fetching on navigation
             refetchOnReconnect: true,
             retry: 1,
           },

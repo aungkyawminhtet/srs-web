@@ -88,11 +88,11 @@ export default function AdminLessonsPage() {
     courseCode: "",
     courseTitle: "",
     dayIndex: 1,
-    startTime: "09:00",
-    endTime: "11:00",
-    section: "1",
+    startTime: "",
+    endTime: "",
+    section: "",
     teachingType: "LECT" as "LECT" | "LAB",
-    buildingRoom: "Online Room 101",
+    buildingRoom: "",
     tutorName: "",
   });
 
@@ -364,7 +364,7 @@ export default function AdminLessonsPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`lesson-skel-${idx}`}>
@@ -546,7 +546,7 @@ export default function AdminLessonsPage() {
                         courseCode: e.target.value,
                       })
                     }
-                    placeholder="e.g. MATH-101"
+                    placeholder="Enter course code"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -565,7 +565,7 @@ export default function AdminLessonsPage() {
                         courseTitle: e.target.value,
                       })
                     }
-                    placeholder="e.g. Algebra I Foundations"
+                    placeholder="Enter course title"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -658,7 +658,7 @@ export default function AdminLessonsPage() {
                         buildingRoom: e.target.value,
                       })
                     }
-                    placeholder="e.g. Room S1 202"
+                    placeholder="Enter room"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -673,7 +673,7 @@ export default function AdminLessonsPage() {
                     onChange={(e) =>
                       setCreateForm({ ...createForm, section: e.target.value })
                     }
-                    placeholder="1"
+                    placeholder="Enter section"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>

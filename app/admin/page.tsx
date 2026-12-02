@@ -70,7 +70,7 @@ export default function AdminOverviewPage() {
   });
   const { data: subjects, isLoading: subjectsLoading } = useSubjectsQuery();
   const { data: enrollments, isLoading: enrollmentsLoading } =
-    useAllEnrollmentsQuery();
+    useAllEnrollmentsQuery({ summary: "true" });
   const { data: staffAccounts } = useStaffQuery(canManageRoles);
 
   const kpis = [
@@ -283,7 +283,7 @@ export default function AdminOverviewPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {enrollmentsLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={idx}>

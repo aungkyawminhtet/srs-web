@@ -177,7 +177,7 @@ export default function InstructorDashboardPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {isLoading ? (
                 Array.from({ length: 2 }).map((_, idx) => (
                   <TableRow key={idx}>
@@ -267,7 +267,7 @@ export default function InstructorDashboardPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {isLoading ? (
                 Array.from({ length: 2 }).map((_, idx) => (
                   <TableRow key={idx}>

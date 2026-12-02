@@ -201,7 +201,7 @@ export default function AdminWebsiteContentPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700">
+            <TableBody className="divide-y divide-slate-100">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
                   <TableCell
@@ -213,7 +213,7 @@ export default function AdminWebsiteContentPage() {
                 </TableRow>
               ) : (
                 pagination.pageItems.map((p) => (
-                  <TableRow key={p.id} className="hover:bg-slate-50/80">
+                  <TableRow key={p.id} className="hover:bg-slate-50/70">
                     <TableCell className="py-3.5 px-4 font-bold text-[#0B1E2B]">
                       {p.title}
                     </TableCell>

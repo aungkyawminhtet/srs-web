@@ -157,7 +157,7 @@ export default function AdminUserManagementPage() {
     email: "",
     phone: "",
     grade: "Grade 8",
-    password: "********",
+    password: "",
     avatar: "",
   });
 
@@ -242,7 +242,7 @@ export default function AdminUserManagementPage() {
         email: "",
         phone: "",
         grade: "Grade 8",
-        password: "student2026!",
+        password: "",
         avatar: "",
       });
     } catch (err: any) {
@@ -488,7 +488,7 @@ export default function AdminUserManagementPage() {
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-700 text-xs">
+            <tbody className="divide-y divide-slate-100 text-xs">
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
                   <tr key={`skel-${i}`} className="animate-pulse">
@@ -799,7 +799,7 @@ export default function AdminUserManagementPage() {
                       <th className="py-2.5 px-3 font-bold">Content</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-700">
+                  <tbody className="divide-y divide-slate-100">
                     {ACCESS_MATRIX_ROWS.map((row, idx) => (
                       <tr key={idx}>
                         <td className="py-2.5 px-3 font-bold text-slate-800">
@@ -945,6 +945,7 @@ export default function AdminUserManagementPage() {
                   onChange={(e) =>
                     setCreateForm({ ...createForm, password: e.target.value })
                   }
+                  placeholder="Enter password"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0A5C4C]"
                 />
               </div>

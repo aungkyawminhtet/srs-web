@@ -75,10 +75,11 @@ function FloatingMenu({
   }, [anchorRef, matchTriggerWidth, minWidth, options.length]);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setCoords(null);
+      return;
+    }
     updatePosition();
-    const raf = requestAnimationFrame(updatePosition);
-    return () => cancelAnimationFrame(raf);
   }, [open, updatePosition]);
 
   useEffect(() => {
@@ -118,7 +119,7 @@ function FloatingMenu({
     };
   }, [open, onClose, anchorRef, updatePosition]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (!open || !coords || typeof document === "undefined") return null;
 
   return createPortal(
     <div
@@ -126,14 +127,14 @@ function FloatingMenu({
       role="listbox"
       style={{
         position: "fixed",
-        top: coords ? `${coords.top}px` : "-9999px",
-        left: coords ? `${coords.left}px` : "-9999px",
-        width: coords?.width ? `${coords.width}px` : undefined,
-        minWidth: coords ? `${coords.minWidth}px` : `${minWidth}px`,
+        top: `${coords.top}px`,
+        left: `${coords.left}px`,
+        width: coords.width ? `${coords.width}px` : undefined,
+        minWidth: `${coords.minWidth}px`,
         maxWidth: "min(340px, calc(100vw - 24px))",
-        maxHeight: coords ? `${coords.maxHeight}px` : "280px",
+        maxHeight: `${coords.maxHeight}px`,
       }}
-      className="z-[150] overflow-y-auto no-scrollbar rounded-2xl bg-white dark:bg-[#111f2c] border border-slate-200/90 dark:border-slate-700/70 shadow-xl shadow-slate-900/12 p-1.5 animate-in fade-in-0 zoom-in-95 duration-100"
+      className="z-[150] overflow-y-auto no-scrollbar rounded-2xl bg-white dark:bg-[#111f2c] border border-slate-200/90 dark:border-slate-700/70 shadow-xl shadow-slate-900/12 p-1.5"
     >
       {options.map((opt) => {
         const selected = String(opt.value) === String(value);
@@ -314,10 +315,11 @@ export function MultiFormSelect({
   }, [options.length]);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setCoords(null);
+      return;
+    }
     updatePosition();
-    const raf = requestAnimationFrame(updatePosition);
-    return () => cancelAnimationFrame(raf);
   }, [open, updatePosition]);
 
   useEffect(() => {
@@ -403,6 +405,7 @@ export function MultiFormSelect({
       </button>
 
       {open &&
+        coords &&
         typeof document !== "undefined" &&
         createPortal(
           <div
@@ -411,14 +414,14 @@ export function MultiFormSelect({
             aria-multiselectable="true"
             style={{
               position: "fixed",
-              top: coords ? `${coords.top}px` : "-9999px",
-              left: coords ? `${coords.left}px` : "-9999px",
-              width: coords ? `${coords.width}px` : undefined,
+              top: `${coords.top}px`,
+              left: `${coords.left}px`,
+              width: `${coords.width}px`,
               minWidth: "200px",
               maxWidth: "min(420px, calc(100vw - 24px))",
-              maxHeight: coords ? `${coords.maxHeight}px` : "280px",
+              maxHeight: `${coords.maxHeight}px`,
             }}
-            className="z-[150] overflow-y-auto no-scrollbar rounded-2xl bg-white dark:bg-[#111f2c] border border-slate-200/90 dark:border-slate-700/70 shadow-xl shadow-slate-900/12 p-1.5 animate-in fade-in-0 zoom-in-95 duration-100"
+            className="z-[150] overflow-y-auto no-scrollbar rounded-2xl bg-white dark:bg-[#111f2c] border border-slate-200/90 dark:border-slate-700/70 shadow-xl shadow-slate-900/12 p-1.5"
           >
             {/* Default "None" reset option */}
             <button

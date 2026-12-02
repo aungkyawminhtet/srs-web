@@ -294,17 +294,77 @@
 }
 
 .dark [data-selected] {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-  color: #6ee7b7 !important;
+  background-color: rgba(14, 165, 233, 0.2) !important;
+  color: #7dd3fc !important;
 }
 
 .dark .hover\:bg-\[\#EAF5F2\]:hover,
-.dark .hover\:bg-emerald-50:hover {
-  background-color: rgba(16, 185, 129, 0.18) !important;
+.dark .hover\:bg-emerald-50:hover,
+.dark .hover\:bg-sky-50:hover {
+  background-color: rgba(14, 165, 233, 0.18) !important;
 }
 
 .dark .hover\:bg-rose-50:hover {
   background-color: rgba(244, 63, 94, 0.18) !important;
+}
+
+/* Soft Sky-Blue global theme override (replaces legacy forest-green palette) */
+.bg-\[\#0A5C4C\],
+.bg-\[\#0B6B58\],
+.bg-\[\#0B5C4C\] {
+  background-color: #0284c7 !important;
+}
+
+.hover\:bg-\[\#08483B\]:hover,
+.hover\:bg-\[\#08483b\]:hover,
+.hover\:bg-\[\#0A5C4C\]:hover,
+.hover\:bg-\[\#085243\]:hover {
+  background-color: #0369a1 !important;
+}
+
+.text-\[\#0A5C4C\],
+.text-\[\#0B6B58\],
+.text-\[\#0B5C4C\] {
+  color: #0284c7 !important;
+}
+
+.hover\:text-\[\#0A5C4C\]:hover,
+.hover\:text-\[\#08483b\]:hover,
+.hover\:text-\[\#08483B\]:hover,
+.hover\:text-\[\#085243\]:hover,
+.group:hover .group-hover\:text-\[\#0A5C4C\] {
+  color: #0369a1 !important;
+}
+
+.bg-\[\#EAF5F2\],
+.bg-\[\#E8F4F0\],
+.bg-\[\#F0F7F6\],
+.bg-\[\#F2F8F6\] {
+  background-color: #f0f9ff !important;
+}
+
+.bg-\[\#EAF5F2\]\/50,
+.bg-\[\#EAF5F2\]\/35 {
+  background-color: rgba(224, 242, 254, 0.55) !important;
+}
+
+.border-\[\#CDEAE2\],
+.border-\[\#CCE8E0\],
+.border-\[\#D1E7E0\],
+.border-\[\#D7EFEA\],
+.border-\[\#DCEEE8\],
+.border-\[\#BCE1D6\] {
+  border-color: #bae6fd !important;
+}
+
+.hover\:border-\[\#0A5C4C\]:hover,
+.hover\:border-\[\#0A5C4C\]\/40:hover {
+  border-color: rgba(2, 132, 199, 0.45) !important;
+}
+
+.focus\:border-\[\#0A5C4C\]:focus,
+.focus\:border-teal-700:focus {
+  border-color: #0284c7 !important;
 }
 
 /* Pastel & tinted cards, badges, banners & icon boxes (solid dark tinted surfaces) */
@@ -319,7 +379,7 @@
 .dark .bg-\[\#F2F8F6\]\/70,
 .dark .bg-emerald-50,
 .dark .bg-emerald-100 {
-  background-color: #112627 !important;
+  background-color: #132334 !important;
 }
 
 .dark .bg-\[\#FEF6E9\],
@@ -408,6 +468,8 @@
   border-color: rgba(167, 139, 250, 0.26) !important;
 }
 
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
 .dark .divide-slate-700 > :not([hidden]) ~ :not([hidden]) {
   border-color: rgba(148, 163, 184, 0.14) !important;
 }
@@ -438,7 +500,7 @@
 .dark .text-\[\#0B5C4C\],
 .dark .text-emerald-800,
 .dark .text-emerald-700 {
-  color: #6ee7b7 !important;
+  color: #7dd3fc !important;
 }
 
 .dark .text-amber-900,

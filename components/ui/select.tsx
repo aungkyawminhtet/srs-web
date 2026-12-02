@@ -83,7 +83,7 @@ function SelectContent({
           data-slot="select-content"
           data-align-trigger={false}
           className={cn(
-            "relative isolate z-[150] max-h-72 w-max min-w-[190px] max-w-[320px] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl bg-white dark:bg-[#111f2c] text-slate-800 dark:text-slate-200 shadow-xl shadow-slate-900/12 border border-slate-200/90 dark:border-slate-700/70 p-1.5 duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "relative isolate z-[150] max-h-72 w-max min-w-[190px] max-w-[320px] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl bg-white dark:bg-[#111f2c] text-slate-800 dark:text-slate-200 shadow-xl shadow-slate-900/12 border border-slate-200/90 dark:border-slate-700/70 p-1.5",
             className
           )}
           {...props}
@@ -119,7 +119,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl py-2 pr-8 pl-3 text-xs font-medium outline-hidden select-none hover:bg-slate-100/90 data-[highlighted]:bg-slate-100/90 data-[highlighted]:text-slate-900 data-[selected]:bg-[#EAF5F2] data-[selected]:text-[#0A5C4C] data-[selected]:font-bold text-slate-700 data-disabled:pointer-events-none data-disabled:opacity-50 transition-colors",
+        "relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl py-2 pr-8 pl-3 text-xs font-medium outline-hidden select-none hover:bg-slate-100/90 data-[highlighted]:bg-slate-100/90 data-[highlighted]:text-slate-900 data-[selected]:bg-sky-50 data-[selected]:text-sky-700 data-[selected]:font-bold text-slate-700 data-disabled:pointer-events-none data-disabled:opacity-50 transition-colors",
         className
       )}
       {...props}

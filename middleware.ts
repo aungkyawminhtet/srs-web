@@ -3,23 +3,6 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { canAccessAdminPath, isAdminWorkspaceRole } from "@/lib/permissions";
 
-function isJwtExpired(jwt?: string): boolean {
-  if (!jwt || typeof jwt !== "string") return true;
-  const parts = jwt.split(".");
-  if (parts.length !== 3) return true;
-  try {
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const json = atob(base64);
-    const payload = JSON.parse(json);
-    if (typeof payload.exp === "number") {
-      return Date.now() >= payload.exp * 1000;
-    }
-    return false;
-  } catch {
-    return true;
-  }
-}
-
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -34,7 +17,7 @@ export async function middleware(req: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET || "srs-super-secure-nextauth-secret-key-2026-production",
   });
 
-  // Check fallback session cookie with 1-day expiration & JWT exp validation
+  // Check fallback session cookie with 1-day expiration validation
   const srsSessionCookie = req.cookies.get("srs_user_session")?.value;
   let srsUser: any = null;
   let sessionExpired = false;
@@ -42,12 +25,12 @@ export async function middleware(req: NextRequest) {
   if (srsSessionCookie) {
     try {
       const parsed = JSON.parse(decodeURIComponent(srsSessionCookie));
+      const hasValidShape = Boolean(parsed?.email && parsed?.token);
       const expiredByTimestamp = Boolean(parsed?.expiresAt && Date.now() > parsed.expiresAt);
-      const expiredByJwt = parsed?.token ? isJwtExpired(parsed.token) : true;
-      if (expiredByTimestamp || expiredByJwt) {
+      if (expiredByTimestamp) {
         sessionExpired = true;
         srsUser = null;
-      } else {
+      } else if (hasValidShape) {
         srsUser = parsed;
       }
     } catch {
@@ -58,8 +41,8 @@ export async function middleware(req: NextRequest) {
   const authenticatedUser = token || srsUser;
   const userRole = (authenticatedUser?.role || (authenticatedUser as any)?.user?.role || "student").toLowerCase();
 
-  // If session expired and user is accessing protected routes, redirect to login with expiration notice
-  if (sessionExpired && (isAdminRoute || isInstructorRoute || isDashboardRoute)) {
+  // Only redirect on expired fallback cookie if NextAuth token is also absent
+  if (!authenticatedUser && sessionExpired && (isAdminRoute || isInstructorRoute || isDashboardRoute)) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("error", "session_expired");
     loginUrl.searchParams.set("callbackUrl", pathname);

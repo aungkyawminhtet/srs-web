@@ -30,35 +30,7 @@ interface DeliveryMessage {
   body: string;
 }
 
-const INITIAL_MESSAGES: DeliveryMessage[] = [
-  {
-    id: "MSG-091",
-    subject: "Emma's lesson notes",
-    recipient: "May Thant · Sent by Lin Chen",
-    channel: "In-app",
-    sentAt: "Nov 5 · 2:45 PM",
-    status: "Delivered",
-    body: "Emma completed Practice 03 on linear equations with strong accuracy.",
-  },
-  {
-    id: "MSG-090",
-    subject: "November invoice reminder",
-    recipient: "Anita Patel · INV-26013",
-    channel: "Email",
-    sentAt: "Nov 4 · 9:00 AM",
-    status: "Bounced",
-    body: "Friendly reminder that your November tuition invoice is ready for review.",
-  },
-  {
-    id: "MSG-089",
-    subject: "Weekly learning update",
-    recipient: "24 authorized guardians",
-    channel: "Email",
-    sentAt: "Nov 3 · 10:00 AM",
-    status: "Delivered",
-    body: "Weekly summary of upcoming lessons, practice materials, and tutor office hours.",
-  },
-];
+const INITIAL_MESSAGES: DeliveryMessage[] = [];
 
 export default function AdminCommunicationsPage() {
   const [messages, setMessages] = useState<DeliveryMessage[]>(INITIAL_MESSAGES);
@@ -235,7 +207,7 @@ export default function AdminCommunicationsPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700">
+            <TableBody className="divide-y divide-slate-100">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
                   <TableCell
@@ -247,7 +219,7 @@ export default function AdminCommunicationsPage() {
                 </TableRow>
               ) : (
                 pagination.pageItems.map((m) => (
-                  <TableRow key={m.id} className="hover:bg-slate-50/80">
+                  <TableRow key={m.id} className="hover:bg-slate-50/70">
                     <TableCell className="py-3.5 px-4">
                       <div className="font-bold text-[#0B1E2B]">
                         {m.subject}
@@ -373,7 +345,7 @@ export default function AdminCommunicationsPage() {
                       recipient: e.target.value,
                     })
                   }
-                  placeholder="e.g. All Guardians or May Thant"
+                  placeholder="Enter recipient"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                 />
               </div>
@@ -392,7 +364,7 @@ export default function AdminCommunicationsPage() {
                         subject: e.target.value,
                       })
                     }
-                    placeholder="Subject line"
+                    placeholder="Enter subject"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>

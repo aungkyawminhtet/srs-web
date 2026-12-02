@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import {
   Upload,
   CheckCircle2,
@@ -12,46 +13,102 @@ import {
   ExternalLink,
   Award,
   Calendar,
+  Download,
+  Paperclip,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getStoredAuth } from "@/lib/api/client";
+import { getAuthToken, getStoredAuth } from "@/lib/api/client";
 import type { AssignmentItem } from "@/lib/api/types";
-import { useMyAssignmentsQuery, useSubmitAssignmentMutation } from "@/hooks/api";
+import {
+  useMyAssignmentsQuery,
+  useProfileQuery,
+  useSubmitAssignmentMutation,
+  useUploadMutation,
+} from "@/hooks/api";
 import {
   TableToolbar,
   SearchInput,
   FilterSelect,
 } from "@/components/shared/TableToolbar";
 
+function isVideoUrl(url?: string): boolean {
+  if (!url) return false;
+  return /\.(mp4|webm|mov|ogg|avi)(\?.*)?$/i.test(url);
+}
+
+function isImageUrl(url?: string): boolean {
+  if (!url) return false;
+  return (
+    url.startsWith("data:image/") ||
+    /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(url)
+  );
+}
+
 export default function AssignmentsPage() {
+  const { data: session } = useSession();
   const { data: serverAssignments, isLoading } = useMyAssignmentsQuery();
   const submitMutation = useSubmitAssignmentMutation();
+  const uploadMutation = useUploadMutation();
 
-  const [studentEmail, setStudentEmail] = useState("");
-  const [studentId, setStudentId] = useState("");
+  const [hasToken, setHasToken] = useState(false);
+  const [storedEmail, setStoredEmail] = useState("");
+  const [storedId, setStoredId] = useState("");
+  const [storedName, setStoredName] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [selectedAssignment, setSelectedAssignment] = useState<AssignmentItem | null>(null);
+  const [selectedAssignment, setSelectedAssignment] =
+    useState<AssignmentItem | null>(null);
 
   const [reportLink, setReportLink] = useState("");
   const [reportNotes, setReportNotes] = useState("");
-  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [fileUrl, setFileUrl] = useState<string>("");
   const [fileName, setFileName] = useState("");
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const auth = getStoredAuth();
-    if (auth?.email) setStudentEmail(auth.email.toLowerCase().trim());
-    if (auth?._id) setStudentId(auth._id);
+    const sync = () => {
+      const auth = getStoredAuth();
+      setStoredEmail((auth?.email || "").toLowerCase().trim());
+      setStoredId(auth?._id || "");
+      setStoredName(auth?.name || "");
+      setHasToken(Boolean(getAuthToken()));
+    };
+    sync();
+    window.addEventListener("auth-session-updated", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("auth-session-updated", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
+
+  const { data: liveProfile } = useProfileQuery(hasToken);
+
+  const studentEmail = (
+    liveProfile?.email ||
+    session?.user?.email ||
+    storedEmail ||
+    ""
+  )
+    .toLowerCase()
+    .trim();
+  const studentId = liveProfile?._id || session?.user?.id || storedId || "";
+  const studentName =
+    liveProfile?.name || session?.user?.name || storedName || "Student";
 
   const assignments = serverAssignments ?? [];
 
   const getMySubmission = (item: AssignmentItem) => {
     return (item.submissions || []).find((s) => {
-      if (studentEmail && s.studentEmail && s.studentEmail.toLowerCase() === studentEmail) {
+      if (
+        studentEmail &&
+        s.studentEmail &&
+        s.studentEmail.toLowerCase() === studentEmail
+      ) {
         return true;
       }
       if (studentId && s.studentId && String(s.studentId) === String(studentId)) {
@@ -61,7 +118,9 @@ export default function AssignmentsPage() {
     });
   };
 
-  const getMyStatus = (item: AssignmentItem): "assigned" | "turned_in" | "graded" => {
+  const getMyStatus = (
+    item: AssignmentItem
+  ): "assigned" | "turned_in" | "graded" => {
     const mySub = getMySubmission(item);
     if (mySub?.status === "reviewed") return "graded";
     if (mySub) return "turned_in";
@@ -82,28 +141,38 @@ export default function AssignmentsPage() {
     );
   });
 
-  const hasActiveFilters = Boolean(searchQuery.trim()) || statusFilter !== "all";
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || statusFilter !== "all";
 
   const openAssignmentModal = (item: AssignmentItem) => {
     const mySub = getMySubmission(item);
     setSelectedAssignment(item);
     setReportLink(mySub?.reportLink || "");
     setReportNotes(mySub?.notes || "");
-    setFilePreview(mySub?.reportFileUrl || null);
+    setFileUrl(mySub?.reportFileUrl || "");
     setFileName(mySub?.reportFileUrl ? "Previously attached file" : "");
     setSuccessMsg(null);
     setErrorMsg(null);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setFileName(file.name);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setFilePreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    setErrorMsg(null);
+    try {
+      const uploaded = await uploadMutation.mutateAsync({
+        file,
+        folder: "submissions",
+      });
+      if (uploaded?.url) {
+        setFileUrl(uploaded.url);
+        setFileName(file.name);
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || "Failed to upload file.");
+    } finally {
+      e.target.value = "";
+    }
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
@@ -114,15 +183,14 @@ export default function AssignmentsPage() {
     setErrorMsg(null);
 
     try {
-      const auth = getStoredAuth();
       await submitMutation.mutateAsync({
         id: selectedAssignment._id,
         payload: {
-          studentId: auth?._id,
-          studentName: auth?.name || "Student",
-          studentEmail: auth?.email?.toLowerCase().trim(),
+          studentId: studentId || undefined,
+          studentName,
+          studentEmail: studentEmail || undefined,
           submissionLink: reportLink.trim(),
-          submissionAttachment: filePreview || undefined,
+          submissionAttachment: fileUrl || undefined,
           submissionNotes: reportNotes.trim(),
         },
       });
@@ -145,7 +213,7 @@ export default function AssignmentsPage() {
             Classwork &amp; Assignments
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            View assignments posted for your enrolled courses, turn in work, and check grades.
+            View assignments posted for your enrolled courses, download materials, and turn in work.
           </p>
         </div>
       </div>
@@ -185,7 +253,9 @@ export default function AssignmentsPage() {
           ) : filtered.length === 0 ? (
             <div className="py-12 text-center space-y-2 text-slate-400">
               <FileCheck2 className="w-8 h-8 mx-auto text-slate-300" />
-              <div className="text-sm font-bold text-slate-700">No assignments yet</div>
+              <div className="text-sm font-bold text-slate-700">
+                No assignments yet
+              </div>
               <p className="text-xs text-slate-400">
                 Assignments posted by your instructors for enrolled courses will appear here.
               </p>
@@ -204,13 +274,13 @@ export default function AssignmentsPage() {
               return (
                 <div
                   key={item._id}
-                  className="rounded-2xl border border-slate-200/90 hover:border-[#0A5C4C]/40 bg-slate-50/40 hover:bg-white p-4 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="rounded-2xl border border-slate-200/90 hover:border-sky-300 bg-slate-50/40 hover:bg-white p-4 sm:p-5 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="space-y-2 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant="outline"
-                        className="bg-[#EAF5F2] text-[#0A5C4C] border-emerald-200 text-[11px] font-bold"
+                        className="bg-sky-50 text-sky-700 border-sky-200 text-[11px] font-bold"
                       >
                         {item.topic || "Homework"}
                       </Badge>
@@ -235,6 +305,37 @@ export default function AssignmentsPage() {
                       <p className="text-xs text-slate-600 line-clamp-2">
                         {item.description || item.meta}
                       </p>
+                    )}
+
+                    {/* Instructor Reference Link & Downloadable File Attachment */}
+                    {(item.referenceUrl || item.attachmentUrl) && (
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {item.referenceUrl && (
+                          <a
+                            href={item.referenceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sky-200 text-sky-700 hover:bg-sky-50 text-xs font-bold transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Assignment Link</span>
+                          </a>
+                        )}
+                        {item.attachmentUrl && (
+                          <a
+                            href={item.attachmentUrl}
+                            download={item.attachmentName || true}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-700 hover:bg-sky-100 text-xs font-bold transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span className="max-w-[200px] truncate">
+                              {item.attachmentName || "Download Material"}
+                            </span>
+                          </a>
+                        )}
+                      </div>
                     )}
 
                     {mySub?.feedback && (
@@ -271,9 +372,15 @@ export default function AssignmentsPage() {
                           : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                       }`}
                     >
-                      <Upload className="w-3.5 h-3.5" />
+                      {myStatus === "assigned" ? (
+                        <Upload className="w-3.5 h-3.5" />
+                      ) : (
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      )}
                       <span>
-                        {myStatus === "assigned" ? "Turn In Work" : "View / Resubmit"}
+                        {myStatus === "assigned"
+                          ? "Turn In Work"
+                          : "Re-upload / View"}
                       </span>
                     </button>
                   </div>
@@ -284,10 +391,10 @@ export default function AssignmentsPage() {
         </div>
       </div>
 
-      {/* Turn-In & Feedback Modal */}
+      {/* Turn-In, Download & Re-upload Modal */}
       {selectedAssignment && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl space-y-4 relative my-6">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl space-y-4 relative my-6 max-h-[90vh] overflow-y-auto">
             <button
               type="button"
               onClick={() => setSelectedAssignment(null)}
@@ -296,9 +403,12 @@ export default function AssignmentsPage() {
               <X className="w-5 h-5" />
             </button>
 
-            <div className="pr-8 space-y-1.5">
+            <div className="pr-8 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="bg-[#EAF5F2] text-[#0A5C4C] border-emerald-200">
+                <Badge
+                  variant="outline"
+                  className="bg-sky-50 text-sky-700 border-sky-200"
+                >
                   {selectedAssignment.topic || "Homework"}
                 </Badge>
                 <span className="text-xs text-slate-500">
@@ -314,22 +424,62 @@ export default function AssignmentsPage() {
                   {selectedAssignment.description || selectedAssignment.meta}
                 </p>
               )}
-              {selectedAssignment.referenceUrl && (
-                <a
-                  href={selectedAssignment.referenceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0A5C4C] hover:underline pt-1"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open Reference Material</span>
-                </a>
+
+              {/* Instructor Reference Link & Attachment Preview/Download */}
+              {(selectedAssignment.referenceUrl ||
+                selectedAssignment.attachmentUrl) && (
+                <div className="pt-2 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedAssignment.referenceUrl && (
+                      <a
+                        href={selectedAssignment.referenceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-700 hover:bg-sky-100"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open Assignment Link</span>
+                      </a>
+                    )}
+                    {selectedAssignment.attachmentUrl && (
+                      <a
+                        href={selectedAssignment.attachmentUrl}
+                        download={selectedAssignment.attachmentName || true}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-sky-700 hover:bg-sky-100"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>
+                          Download {selectedAssignment.attachmentName || "File"}
+                        </span>
+                      </a>
+                    )}
+                  </div>
+
+                  {isVideoUrl(selectedAssignment.attachmentUrl) && (
+                    <video
+                      src={selectedAssignment.attachmentUrl}
+                      controls
+                      className="w-full rounded-xl border border-slate-200 max-h-52 bg-black"
+                    />
+                  )}
+                  {isImageUrl(selectedAssignment.attachmentUrl) && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={selectedAssignment.attachmentUrl}
+                      alt={selectedAssignment.attachmentName || "Assignment"}
+                      className="w-full rounded-xl border border-slate-200 max-h-52 object-contain bg-slate-50"
+                    />
+                  )}
+                </div>
               )}
             </div>
 
             {(() => {
               const mySub = getMySubmission(selectedAssignment);
-              if (!mySub || (mySub.status !== "reviewed" && !mySub.feedback)) return null;
+              if (!mySub || (mySub.status !== "reviewed" && !mySub.feedback))
+                return null;
               return (
                 <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1">
                   <div className="font-bold">
@@ -356,35 +506,85 @@ export default function AssignmentsPage() {
             <form onSubmit={handleReportSubmit} className="space-y-4 text-xs">
               <div>
                 <label className="font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                  <LinkIcon className="w-3.5 h-3.5 text-[#0A5C4C]" />
-                  <span>Solution Link (Google Docs, GitHub, Drive)</span>
+                  <LinkIcon className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Solution Link</span>
                 </label>
                 <input
                   type="url"
                   value={reportLink}
                   onChange={(e) => setReportLink(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#0A5C4C]"
+                  placeholder="Enter link"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1.5">
-                  Attach File or Screenshot
+                  Attach File or Screenshot (Video, PDF, Image)
                 </label>
-                <div className="border-2 border-dashed border-slate-200 hover:border-[#0A5C4C]/50 rounded-2xl p-4 text-center cursor-pointer relative bg-slate-50/50">
-                  <input
-                    type="file"
-                    accept="image/*,.pdf,.doc,.docx,.zip"
-                    onChange={handleFileUpload}
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  />
-                  {filePreview ? (
-                    <span className="font-bold text-[#0A5C4C]">{fileName}</span>
-                  ) : (
-                    <span className="text-slate-500">Click to select file or image</span>
-                  )}
-                </div>
+                {fileUrl ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800">
+                      <a
+                        href={fileUrl}
+                        download={fileName || true}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 font-bold truncate hover:underline"
+                      >
+                        <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">
+                          {fileName || "Attached submission"}
+                        </span>
+                      </a>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <label className="text-sky-700 hover:underline font-bold cursor-pointer inline-flex items-center gap-1">
+                          <RefreshCw className="w-3 h-3" />
+                          <span>Re-upload</span>
+                          <input
+                            type="file"
+                            accept="image/*,application/pdf,video/*,.doc,.docx,.ppt,.pptx,.zip"
+                            onChange={handleFileUpload}
+                            disabled={uploadMutation.isPending}
+                            className="hidden"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFileUrl("");
+                            setFileName("");
+                          }}
+                          className="text-rose-600 hover:underline font-bold cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-2xl p-4 text-center cursor-pointer relative bg-slate-50/50 transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf,video/*,.doc,.docx,.ppt,.pptx,.zip"
+                      onChange={handleFileUpload}
+                      disabled={uploadMutation.isPending}
+                      className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    />
+                    <div className="flex flex-col items-center gap-1 text-slate-500">
+                      {uploadMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
+                      ) : (
+                        <Upload className="w-4 h-4 text-sky-600" />
+                      )}
+                      <span className="font-semibold text-slate-700">
+                        {uploadMutation.isPending
+                          ? "Uploading file..."
+                          : "Click to upload Video, PDF, or Image"}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -395,8 +595,8 @@ export default function AssignmentsPage() {
                   rows={3}
                   value={reportNotes}
                   onChange={(e) => setReportNotes(e.target.value)}
-                  placeholder="Add notes or questions about your submission..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#0A5C4C]"
+                  placeholder="Enter note"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-sky-500"
                 />
               </div>
 
@@ -412,12 +612,15 @@ export default function AssignmentsPage() {
                   type="submit"
                   disabled={
                     submitMutation.isPending ||
-                    (!reportLink.trim() && !filePreview && !reportNotes.trim())
+                    uploadMutation.isPending ||
+                    (!reportLink.trim() && !fileUrl && !reportNotes.trim())
                   }
                   className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#0A5C4C] hover:bg-[#08483B] disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{submitMutation.isPending ? "Turning in..." : "Turn In"}</span>
+                  <span>
+                    {submitMutation.isPending ? "Turning in..." : "Turn In"}
+                  </span>
                 </button>
               </div>
             </form>

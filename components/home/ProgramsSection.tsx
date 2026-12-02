@@ -2,8 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowUpRight, User, Users, BookOpen } from "lucide-react";
 import { ProgramCard } from "@/components/shared/ProgramCard";
+import {
+  FadeInUp,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/shared/MotionPrimitives";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProgramsQuery } from "@/hooks/api";
 
@@ -12,30 +18,32 @@ export function ProgramsSection() {
   const featuredPrograms = (dbPrograms ?? []).slice(0, 3);
 
   return (
-    <section id="programs" className="py-16 md:py-20 bg-[#F8F9F8]">
+    <section
+      id="programs"
+      className="py-16 md:py-22 bg-gradient-to-b from-sky-50/70 via-sky-50/30 to-white dark:from-[#0e1a26] dark:to-[#0b141d] border-y border-sky-100/80 dark:border-slate-800/80"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
+        <FadeInUp className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] block mb-2 font-mono">
-              Plans and Grade Coverage
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 block mb-2">
+              Plans &amp; Grade Coverage
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#0B1E2B] tracking-tight font-display">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 dark:text-white tracking-tight font-display">
               Meet their needs. Feed their curiosity.
             </h2>
-            <p className="text-base sm:text-lg text-slate-600 mt-2 max-w-2xl">
-              From foundational phonics and math to advanced AP prep and college essays, customized to their school curriculum.
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 mt-2 max-w-2xl">
+              From foundational math and reading to advanced exam preparation, tailored to your learner&apos;s curriculum.
             </p>
           </div>
 
           <Link
             href="/programs"
-            className="hidden md:inline-flex items-center gap-1.5 text-sm font-bold text-[#0A5C4C] hover:text-[#08483b] group transition-colors mt-4 md:mt-0"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-600 dark:text-sky-400 hover:text-sky-700 group transition-colors"
           >
             <span>View all programs</span>
             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </Link>
-        </div>
+        </FadeInUp>
 
         {/* Live Featured Programs Grid */}
         {isLoading ? (
@@ -43,7 +51,7 @@ export function ProgramsSection() {
             {Array.from({ length: 3 }).map((_, idx) => (
               <div
                 key={idx}
-                className="bg-white rounded-3xl p-7 border border-slate-200/80 space-y-4"
+                className="bg-white rounded-3xl p-7 border border-sky-100 space-y-4"
               >
                 <Skeleton className="w-11 h-11 rounded-2xl" />
                 <Skeleton className="h-6 w-3/4" />
@@ -53,73 +61,81 @@ export function ProgramsSection() {
             ))}
           </div>
         ) : featuredPrograms.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+          <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
             {featuredPrograms.map((program) => (
-              <ProgramCard key={program._id} program={program} />
+              <StaggerItem key={program._id}>
+                <ProgramCard program={program} />
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         ) : (
-          <div className="bg-white rounded-3xl p-8 border border-slate-200/80 text-center mb-12">
-            <BookOpen className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+          <div className="bg-white/90 rounded-3xl p-8 border border-sky-100 text-center mb-12">
+            <BookOpen className="w-7 h-7 text-sky-300 mx-auto mb-2" />
             <p className="text-sm font-semibold text-slate-600">
               Programs published from the Admin Dashboard will appear here automatically.
             </p>
           </div>
         )}
 
-        {/* Delivery Formats Cards (1:1 vs Small Group) */}
+        {/* Delivery Formats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-[#EAF5F2] dark:bg-[#112627] rounded-3xl p-8 border border-[#CCE8E0] dark:border-emerald-400/25 flex flex-col justify-between">
+          <motion.div
+            whileHover={{ y: -4 }}
+            className="bg-gradient-to-br from-sky-50 to-blue-50/70 dark:from-[#132334] dark:to-[#111f2c] rounded-3xl p-8 border border-sky-200/80 dark:border-sky-500/25 flex flex-col justify-between shadow-xs"
+          >
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-[#0A5C4C] text-white flex items-center justify-center mb-6 shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center mb-6 shadow-sm shadow-sky-500/25">
                 <User className="w-6 h-6" />
               </div>
               <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mb-2 font-display">
                 One-to-one tutoring
               </h3>
-              <p className="text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
-                100% personalized attention with a dedicated tutor matched to your student’s strengths, learning style, and goals. Flexible weekly scheduling with unlimited session recordings.
+              <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                100% personalized attention with a dedicated mentor matched to your student&apos;s strengths, learning pace, and goals.
               </p>
             </div>
-            <div className="flex items-center justify-between pt-4 border-t border-[#CCE8E0]/70 dark:border-emerald-400/20">
-              <span className="text-sm font-bold text-[#0A5C4C] dark:text-emerald-300">
-                From $45 / lesson
+            <div className="flex items-center justify-between pt-4 border-t border-sky-200/70 dark:border-sky-400/20">
+              <span className="text-sm font-bold text-sky-700 dark:text-sky-300">
+                Dedicated 1:1 Pace
               </span>
               <Link
                 href="/tutors"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0A5C4C] dark:text-emerald-300 hover:text-[#08483b] dark:hover:text-emerald-200 group"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-600 dark:text-sky-300 hover:text-sky-700 group"
               >
                 <span>Find a 1:1 mentor</span>
                 <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </Link>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-[#FEF6E9] dark:bg-[#241e14] rounded-3xl p-8 border border-[#F8E2C1] dark:border-amber-400/25 flex flex-col justify-between">
+          <motion.div
+            whileHover={{ y: -4 }}
+            className="bg-gradient-to-br from-indigo-50/80 to-sky-50/60 dark:from-[#182036] dark:to-[#111f2c] rounded-3xl p-8 border border-indigo-200/70 dark:border-indigo-400/25 flex flex-col justify-between shadow-xs"
+          >
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-[#D97706] text-white flex items-center justify-center mb-6 shadow-xs">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center mb-6 shadow-sm shadow-indigo-500/25">
                 <Users className="w-6 h-6" />
               </div>
               <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mb-2 font-display">
                 Small-group learning
               </h3>
-              <p className="text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
-                Dynamic, interactive sessions with 3 to 5 peers. Perfect for collaborative problem-solving, SAT/ACT study cohorts, and lively book discussions led by an expert teacher.
+              <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Interactive live sessions with 3 to 5 peers — ideal for collaborative problem-solving, exam prep cohorts, and guided workshops.
               </p>
             </div>
-            <div className="flex items-center justify-between pt-4 border-t border-[#F8E2C1]/70 dark:border-amber-400/20">
-              <span className="text-sm font-bold text-amber-800 dark:text-amber-300">
-                From $28 / lesson
+            <div className="flex items-center justify-between pt-4 border-t border-indigo-200/60 dark:border-indigo-400/20">
+              <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                3–5 Peer Cohorts
               </span>
               <Link
                 href="/programs"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-amber-800 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-200 group"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-600 dark:text-indigo-300 hover:text-indigo-700 group"
               >
-                <span>View cohort schedule</span>
+                <span>Explore cohorts</span>
                 <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </Link>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

@@ -18,8 +18,7 @@ import {
   Library,
   CheckSquare,
   Mail,
-  Globe,
-  ShieldCheck,
+  Trophy,
   History,
   Settings,
   Menu,
@@ -81,9 +80,9 @@ export function AdminSidebar() {
   const allManageNav = [
     { label: "Scheduling", href: "/admin/scheduling", icon: CalendarClock },
     { label: "Learning content", href: "/admin/content", icon: Library },
+    { label: "Activities & contact", href: "/admin/platform-activities", icon: Trophy },
     { label: "Attendance & progress", href: "/admin/attendance", icon: CheckSquare },
     { label: "Communications", href: "/admin/communications", icon: Mail },
-    { label: "Website content", href: "/admin/website", icon: Globe },
     { label: "Activity history", href: "/admin/activity", icon: History },
     { label: "Settings", href: "/admin/settings", icon: Settings },
   ];

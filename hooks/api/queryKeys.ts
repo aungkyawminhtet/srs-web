@@ -55,4 +55,17 @@ export const queryKeys = {
     all: ["staff"] as const,
     list: () => ["staff", "list"] as const,
   },
+  consultations: {
+    all: ["consultations"] as const,
+    list: (filters?: Record<string, any>) => ["consultations", "list", filters] as const,
+  },
+  activities: {
+    all: ["activities"] as const,
+    list: (filters?: Record<string, any>) => ["activities", "list", filters] as const,
+  },
+  platform: {
+    all: ["platform"] as const,
+    posts: (filters?: Record<string, any>) => ["platform", "posts", filters] as const,
+    contact: ["platform", "contact"] as const,
+  },
 };

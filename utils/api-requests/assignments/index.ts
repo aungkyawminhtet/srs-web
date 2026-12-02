@@ -11,6 +11,8 @@ export interface AssignmentPayload {
   topic?: string;
   description?: string;
   referenceUrl?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
   maxPoints?: number;
   dueDate: string;
   advisorName?: string;

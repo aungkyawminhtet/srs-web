@@ -1,97 +1,133 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, MessageCircleQuestion, ArrowRight } from "lucide-react";
+import { FadeInUp } from "@/components/shared/MotionPrimitives";
+
+const FAQS = [
+  {
+    q: "How do you match my child with a tutor?",
+    a: "We match based on academic goals, learning pace, schedule availability, and curriculum needs so your learner gets a mentor who clicks from day one.",
+  },
+  {
+    q: "What grades and subjects do you support?",
+    a: "We support Grades 1 through 12 across Mathematics, Sciences, English & Writing, Computer Science, and standardized exam preparation.",
+  },
+  {
+    q: "What does a student need for an online lesson?",
+    a: "A laptop, desktop, or tablet with a microphone and stable internet connection. All assignments, schedules, and class links live right inside the student dashboard.",
+  },
+  {
+    q: "Can we choose one-to-one or small-group classes?",
+    a: "Yes — choose 1:1 personalized mentoring for focused progress, or join a 3–5 student cohort for collaborative learning.",
+  },
+  {
+    q: "How do enrollment and tuition payments work?",
+    a: "Browse any program, submit your enrollment with local or bank transfer slip (KBZPay, CB Pay, AYA Pay, Wave Pay, or Bank Transfer), and unlock instant access once verified.",
+  },
+];
 
 export function FaqSection() {
-  const faqs = [
-    {
-      q: "How do you match my child with a tutor?",
-      a: "We match based on academic need, your child's personality and learning speed, timezone availability, and specific school curriculum requirements. If for any reason the chemistry isn't 100% right after the first session, our Match Guarantee means we immediately re-match you and credit the session.",
-    },
-    {
-      q: "What ages and subjects do you support?",
-      a: "We support students from 1st Grade through 12th Grade and early college. Subjects include all levels of Math (Foundations, Pre-Algebra, Algebra I/II, Geometry, AP Calculus, Statistics), Sciences (Biology, Chemistry, Physics), English & Language Arts, Social Sciences, plus comprehensive PSAT/SAT/ACT and AP exam prep.",
-    },
-    {
-      q: "What does my child need for an online lesson?",
-      a: "A computer, laptop, or tablet with a webcam, microphone, and a stable internet connection. Our virtual classroom operates entirely in the browser with no bulky software installs required. A digital drawing stylus is supported but optional.",
-    },
-    {
-      q: "Can we choose one-to-one or small-group lessons?",
-      a: "Yes! You can choose 1:1 dedicated instruction for hyper-personalized pace and immediate gap remediation, or small group cohorts (3–5 peers) for collaborative problem solving, debate, and affordable SAT/ACT test prep.",
-    },
-    {
-      q: "How do monthly packages and billing work?",
-      a: "We offer simple monthly membership plans with no long-term contracts. You can pause, reschedule, or cancel anytime with 24 hours notice. Hours roll over, and session recordings and homework reviews are always included at no extra charge.",
-    },
-    {
-      q: "What if my child needs to reschedule a lesson?",
-      a: "Life happens! You can easily reschedule any lesson directly through your student portal up to 24 hours in advance with zero penalty fees.",
-    },
-  ];
+  const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="py-20 md:py-28 bg-[#FBFBFA] border-t border-slate-200/80">
+    <section
+      id="faq"
+      className="py-16 md:py-24 bg-gradient-to-b from-sky-50/50 to-white dark:from-[#0e1a26] dark:to-[#0b141d] border-t border-sky-100/80 dark:border-slate-800/80"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
-          
-          {/* Left Column: Heading & Help Prompt */}
-          <div className="lg:col-span-5 flex flex-col items-start sticky top-28">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0B6B58] block mb-2">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Left Column */}
+          <FadeInUp className="lg:col-span-5 flex flex-col items-start lg:sticky lg:top-28">
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 block mb-2">
               Common Questions
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#0B1E2B] tracking-tight leading-tight mb-4 font-display">
-              Let’s make the first step easier.
+            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight mb-4 font-display">
+              Let&apos;s make the first step easier.
             </h2>
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-8">
-              Everything you need to know about matching, virtual lessons, and how we measure your child’s progress.
+            <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+              Everything you need to know about tutor matching, live lessons, and enrollment.
             </p>
 
-            <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-xs w-full">
+            <div className="bg-white dark:bg-[#111f2c] p-6 rounded-3xl border border-sky-100 dark:border-slate-700/70 shadow-sm w-full">
               <div className="flex items-center gap-3 mb-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#0B6B58] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-300 flex items-center justify-center">
                   <MessageCircleQuestion className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Have a unique question?</h4>
-                  <p className="text-xs text-slate-500">Our academic advisors reply within 15 minutes.</p>
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">
+                    Still have a question?
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    Connect directly with our academic team.
+                  </p>
                 </div>
               </div>
               <Link
-                href="#tutors"
-                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0B6B58] hover:text-[#085243] mt-2 group"
+                href="/activities#contact"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-600 dark:text-sky-400 hover:text-sky-700 mt-1 group"
               >
-                <span>Ask us anything on live chat</span>
+                <span>View contact details</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
-          </div>
+          </FadeInUp>
 
-          {/* Right Column: Native Semantic Accordion using details name="faq" */}
-          <div className="lg:col-span-7 space-y-4">
-            {faqs.map((faq, idx) => (
-              <details
-                key={idx}
-                name="tutoreem-faq"
-                className="group bg-white rounded-2xl border border-slate-200/90 p-5 open:ring-2 open:ring-[#0B6B58]/20 transition-all duration-200"
-                open={idx === 0}
-              >
-                <summary className="flex items-center justify-between cursor-pointer list-none font-bold text-base sm:text-lg text-slate-900 group-hover:text-[#0B6B58] transition-colors focus:outline-hidden">
-                  <span>{faq.q}</span>
-                  <div className="w-8 h-8 rounded-full bg-slate-100 group-open:bg-[#EAF5F2] group-open:text-[#0B6B58] flex items-center justify-center shrink-0 ml-4 transition-all">
-                    <ChevronDown className="w-4 h-4 transition-transform duration-200 group-open:rotate-180" />
+          {/* Right Column: Butter-Smooth CSS Grid Accordion */}
+          <div className="lg:col-span-7 space-y-3.5">
+            {FAQS.map((faq, idx) => {
+              const isOpen = openIdx === idx;
+              return (
+                <div
+                  key={faq.q}
+                  className={`bg-white dark:bg-[#111f2c] rounded-2xl border transition-[border-color,box-shadow] duration-200 ${
+                    isOpen
+                      ? "border-sky-300 dark:border-sky-500/40 shadow-md shadow-sky-500/5"
+                      : "border-sky-100/90 dark:border-slate-700/70 hover:border-sky-200"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenIdx(isOpen ? null : idx)}
+                    className="w-full text-left p-5 flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <span className="font-bold text-base text-slate-900 dark:text-white">
+                      {faq.q}
+                    </span>
+                    <span
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200 ${
+                        isOpen
+                          ? "bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-300"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                      }`}
+                    >
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ease-out ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out ${
+                      isOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="px-5 pb-5 pt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-sky-50 dark:border-slate-800">
+                        {faq.a}
+                      </div>
+                    </div>
                   </div>
-                </summary>
-                <div className="pt-4 mt-2 text-sm sm:text-base text-slate-600 leading-relaxed border-t border-slate-100">
-                  <p>{faq.a}</p>
                 </div>
-              </details>
-            ))}
+              );
+            })}
           </div>
-
         </div>
-
       </div>
     </section>
   );

@@ -62,7 +62,7 @@ export interface AdminProgramFormState {
   format: string;
   price: string;
   duration: string;
-  lessonsCount: number;
+  lessonsCount: number | "";
   scheduleOptions: string;
   iconName: string;
   promise: string;
@@ -194,15 +194,15 @@ export default function AdminProgramsPage() {
     subjectId: "",
     grades: "Grades 9-12",
     format: "One-to-one",
-    price: "$240/month",
-    duration: "60 min",
-    lessonsCount: 8,
-    scheduleOptions: "Flexible weekday & weekend slots",
+    price: "",
+    duration: "",
+    lessonsCount: "",
+    scheduleOptions: "",
     iconName: "BookOpen",
     promise: "",
     overview: "",
-    features: buildDefaultOutcomes("this course"),
-    syllabus: buildDefaultSyllabus("this course"),
+    features: [],
+    syllabus: [],
     instructorIds: [],
     state: "Published",
     thumbnail: "",
@@ -419,7 +419,7 @@ export default function AdminProgramsPage() {
       subject: formState.subjectId
         ? formState.subject
         : formState.subject || "General",
-      subjectId: formState.subjectId || "",
+      subjectId: formState.subjectId || undefined,
       subjectIds: formState.subjectId ? [formState.subjectId] : [],
       curriculum: formState.subject,
       category: formState.subject,
@@ -645,7 +645,7 @@ export default function AdminProgramsPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700 text-xs">
+            <TableBody className="divide-y divide-slate-100 text-xs">
               {isProgramsLoading ? (
                 Array.from({ length: 3 }).map((_, idx) => (
                   <TableRow key={`prog-skeleton-${idx}`}>
@@ -894,7 +894,7 @@ export default function AdminProgramsPage() {
                       onChange={(e) =>
                         setFormState({ ...formState, name: e.target.value })
                       }
-                      placeholder="e.g. Database Systems"
+                      placeholder="Enter program title"
                       className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -909,7 +909,7 @@ export default function AdminProgramsPage() {
                       onChange={(e) =>
                         setFormState({ ...formState, headline: e.target.value })
                       }
-                      placeholder="e.g. Relational modeling, SQL queries, indexing, and real-world schema design"
+                      placeholder="Enter subtitle"
                       className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -1020,7 +1020,7 @@ export default function AdminProgramsPage() {
                       onChange={(e) =>
                         setFormState({ ...formState, price: e.target.value })
                       }
-                      placeholder="$240/month"
+                      placeholder="Enter course price"
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -1035,7 +1035,7 @@ export default function AdminProgramsPage() {
                       onChange={(e) =>
                         setFormState({ ...formState, duration: e.target.value })
                       }
-                      placeholder="60 min"
+                      placeholder="Enter session duration"
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -1052,9 +1052,12 @@ export default function AdminProgramsPage() {
                       onChange={(e) =>
                         setFormState({
                           ...formState,
-                          lessonsCount: Number(e.target.value),
+                          lessonsCount: e.target.value
+                            ? Number(e.target.value)
+                            : "",
                         })
                       }
+                      placeholder="Enter lessons count"
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -1087,7 +1090,7 @@ export default function AdminProgramsPage() {
                           scheduleOptions: e.target.value,
                         })
                       }
-                      placeholder="Flexible weekday & weekend slots"
+                      placeholder="Enter schedule options"
                       className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                     />
                   </div>
@@ -1111,7 +1114,7 @@ export default function AdminProgramsPage() {
                     onChange={(e) =>
                       setFormState({ ...formState, promise: e.target.value })
                     }
-                    placeholder="Concise 1–2 sentence summary shown on program cards..."
+                    placeholder="Enter short summary"
                     className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -1126,7 +1129,7 @@ export default function AdminProgramsPage() {
                     onChange={(e) =>
                       setFormState({ ...formState, overview: e.target.value })
                     }
-                    placeholder="Detailed paragraph shown at the top of the Program Detail page..."
+                    placeholder="Enter overview"
                     className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -1162,7 +1165,7 @@ export default function AdminProgramsPage() {
                             next[idx] = e.target.value;
                             setFormState({ ...formState, features: next });
                           }}
-                          placeholder={`Outcome #${idx + 1}`}
+                          placeholder="Enter checkpoint"
                           className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                         />
                         <button
@@ -1201,9 +1204,9 @@ export default function AdminProgramsPage() {
                         syllabus: [
                           ...formState.syllabus,
                           {
-                            title: `Module ${formState.syllabus.length + 1}`,
+                            title: "",
                             description: "",
-                            hours: 4,
+                            hours: undefined,
                             topicsText: "",
                           },
                         ],
@@ -1259,7 +1262,7 @@ export default function AdminProgramsPage() {
                               };
                               setFormState({ ...formState, syllabus: next });
                             }}
-                            placeholder="e.g. Relational Algebra & SQL Foundations"
+                            placeholder="Enter module title"
                             className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
                           />
                         </div>
@@ -1281,7 +1284,7 @@ export default function AdminProgramsPage() {
                               };
                               setFormState({ ...formState, syllabus: next });
                             }}
-                            placeholder="4"
+                            placeholder="Enter hours"
                             className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
                           />
                         </div>
@@ -1302,7 +1305,7 @@ export default function AdminProgramsPage() {
                             };
                             setFormState({ ...formState, syllabus: next });
                           }}
-                          placeholder="Short description shown when accordion expands..."
+                          placeholder="Enter module summary"
                           className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
                         />
                       </div>
@@ -1322,9 +1325,7 @@ export default function AdminProgramsPage() {
                             };
                             setFormState({ ...formState, syllabus: next });
                           }}
-                          placeholder={
-                            "ER diagrams & normalization\nJOIN queries & indexing"
-                          }
+                          placeholder="Enter topics (one per line)"
                           className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800"
                         />
                       </div>

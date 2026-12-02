@@ -296,14 +296,6 @@ export default function TutorProfilePage() {
             </div>
           </div>
         </section>
-
-        <ConsultationBanner
-          eyebrow="THEIR NEXT CHAPTER STARTS WITH A CONVERSATION"
-          title="A good connection starts with a conversation."
-          subtitle="No commitment. Just a helpful place to begin."
-          buttonText="Book a free consultation"
-          href="/consultation"
-        />
       </main>
 
       <Footer />

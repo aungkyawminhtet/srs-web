@@ -485,15 +485,6 @@ export default function ContactPage() {
             </div>
           </div>
         </section>
-
-        {/* Consultation Banner */}
-        <ConsultationBanner
-          badge="THEIR NEXT CHAPTER STARTS WITH A CONVERSATION"
-          title="Big questions. A friendly place to begin."
-          subtitle="No commitment. Just a helpful place to begin."
-          buttonText="Book a free consultation"
-          buttonHref="/consultation"
-        />
       </main>
 
       <Footer />

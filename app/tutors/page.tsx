@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/home/Navbar";
 import { Footer } from "@/components/home/Footer";
 import { TutorCard } from "@/components/shared/TutorCard";
-import { ConsultationBanner } from "@/components/shared/ConsultationBanner";
+import { SoftSkyGlow } from "@/components/shared/MotionPrimitives";
 import { Search, ArrowUpRight, GraduationCap } from "lucide-react";
 import {
   Select,
@@ -72,12 +72,13 @@ export default function TutorsPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBFBFA]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-sky-50/60 via-white to-sky-50/30 dark:from-[#0b141d] dark:via-[#0b141d] dark:to-[#0f1c29]">
       <Navbar />
 
-      <main className="flex-1">
+      <main className="relative flex-1 overflow-hidden">
+        <SoftSkyGlow />
         {/* Header Hero Section */}
-        <section className="pt-12 pb-10 bg-[#FBFBFA] border-b border-slate-200/80">
+        <section className="pt-12 pb-10 border-b border-sky-100/80 dark:border-slate-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#0A5C4C] block mb-3 font-mono">
               Good learning starts with good people
@@ -258,14 +259,6 @@ export default function TutorsPage() {
             </div>
           </div>
         </section>
-
-        <ConsultationBanner
-          eyebrow="READY TO MEET YOUR TUTOR?"
-          title="Let's find the right match for your learner."
-          subtitle="Tell us about your child's goals, grade level, and schedule. We'll introduce a tutor who fits their pace and learning style."
-          buttonText="Schedule a free consultation"
-          buttonHref="/consultation"
-        />
       </main>
 
       <Footer />

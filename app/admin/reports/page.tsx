@@ -316,7 +316,7 @@ export default function AdminReportsPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="divide-y divide-slate-700">
+            <TableBody className="divide-y divide-slate-100">
               {pagination.pageItems.length === 0 ? (
                 <TableRow>
                   <TableCell
@@ -328,7 +328,7 @@ export default function AdminReportsPage() {
                 </TableRow>
               ) : (
                 pagination.pageItems.map((r) => (
-                  <TableRow key={r.id} className="hover:bg-slate-50/80">
+                  <TableRow key={r.id} className="hover:bg-slate-50/70">
                     <TableCell className="py-3.5 px-4">
                       <div className="font-bold text-[#0B1E2B]">{r.name}</div>
                       <div className="text-[11px] text-slate-400 mt-0.5">

@@ -127,11 +127,11 @@ export default function AdminSchedulingPage() {
     tutorId: "",
     tutorName: "",
     dayIndex: 1,
-    startTime: "10:00",
-    endTime: "11:30",
-    section: "SEC-1",
+    startTime: "",
+    endTime: "",
+    section: "",
     teachingType: "LECT",
-    buildingRoom: "Online Classroom A",
+    buildingRoom: "",
     status: "scheduled",
   });
 
@@ -558,7 +558,7 @@ export default function AdminSchedulingPage() {
                   </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className="divide-y divide-slate-700">
+              <TableBody className="divide-y divide-slate-100">
                 {isLoading ? (
                   Array.from({ length: 3 }).map((_, idx) => (
                     <TableRow key={idx}>
@@ -604,7 +604,7 @@ export default function AdminSchedulingPage() {
                   pagination.pageItems.map((item) => {
                     const dayObj = DAYS.find((d) => d.index === item.dayIndex);
                     return (
-                      <TableRow key={item._id} className="hover:bg-slate-50/80">
+                      <TableRow key={item._id} className="hover:bg-slate-50/70">
                         <TableCell className="py-3.5 px-4">
                           <div className="font-bold text-[#0B1E2B]">
                             {item.courseTitle}
@@ -742,7 +742,7 @@ export default function AdminSchedulingPage() {
                         courseTitle: e.target.value,
                       })
                     }
-                    placeholder="e.g. Database Systems"
+                    placeholder="Enter course title"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -757,7 +757,7 @@ export default function AdminSchedulingPage() {
                     onChange={(e) =>
                       setFormState({ ...formState, courseCode: e.target.value })
                     }
-                    placeholder="e.g. CS-201"
+                    placeholder="Enter course code"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono uppercase text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -859,7 +859,7 @@ export default function AdminSchedulingPage() {
                     onChange={(e) =>
                       setFormState({ ...formState, section: e.target.value })
                     }
-                    placeholder="e.g. SEC-1"
+                    placeholder="Enter section"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>
@@ -877,7 +877,7 @@ export default function AdminSchedulingPage() {
                         buildingRoom: e.target.value,
                       })
                     }
-                    placeholder="e.g. Online Room A or C1-314"
+                    placeholder="Enter room"
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                   />
                 </div>

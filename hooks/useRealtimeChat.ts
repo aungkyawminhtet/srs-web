@@ -10,10 +10,11 @@ export interface ChatUser {
   email?: string;
 }
 
-// Canonical room mapping so instructor (th-1) and student (lin) join the exact same socket room
 export function resolveCanonicalRoomId(threadId: string): string {
+  if (!threadId || threadId === "empty") return "";
   if (threadId === "th-1" || threadId === "lin") return "room-lin-emma";
-  if (threadId === "th-admin" || threadId === "support") return "room-academic-support";
+  if (threadId === "th-admin" || threadId === "support")
+    return "room-academic-support";
   if (threadId === "th-maya" || threadId === "maya") return "room-maya-emma";
   return `room-${threadId}`;
 }
@@ -40,7 +41,22 @@ export function useRealtimeChat({
   const onMessageReceivedRef = useRef(onMessageReceived);
   onMessageReceivedRef.current = onMessageReceived;
 
-  // Sync initial messages only when switching threads (or when initialMessages first populates an empty list)
+  const isOwnMessage = useCallback(
+    (rawMsg: { senderName?: string; senderRole?: string; senderEmail?: string }) => {
+      const myEmail = (currentUser.email || "").toLowerCase().trim();
+      const msgEmail = (rawMsg.senderEmail || "").toLowerCase().trim();
+      if (myEmail && msgEmail) {
+        return myEmail === msgEmail;
+      }
+      return (
+        rawMsg.senderRole === currentUser.role &&
+        rawMsg.senderName === currentUser.name
+      );
+    },
+    [currentUser.email, currentUser.name, currentUser.role]
+  );
+
+  // Reset messages when switching threads
   useEffect(() => {
     if (prevThreadIdRef.current !== threadId) {
       prevThreadIdRef.current = threadId;
@@ -52,18 +68,25 @@ export function useRealtimeChat({
     }
   }, [threadId, initialMessages]);
 
-  // Connect socket and handle room joining
+  // Connect socket and handle room joining + history sync
   useEffect(() => {
-    const socket = connectSocket();
     const canonicalRoom = resolveCanonicalRoomId(threadId);
     activeRoomRef.current = canonicalRoom;
 
-    const onConnect = () => {
-      setIsConnected(true);
+    const socket = connectSocket();
+    setIsConnected(socket.connected);
+
+    const joinRoom = () => {
+      if (!canonicalRoom) return;
       socket.emit("join_thread", {
         threadId: canonicalRoom,
         user: { name: currentUser.name, role: currentUser.role },
       });
+    };
+
+    const onConnect = () => {
+      setIsConnected(true);
+      joinRoom();
     };
 
     const onDisconnect = () => {
@@ -71,23 +94,34 @@ export function useRealtimeChat({
     };
 
     if (socket.connected) {
-      setIsConnected(true);
-      socket.emit("join_thread", {
-        threadId: canonicalRoom,
-        user: { name: currentUser.name, role: currentUser.role },
-      });
+      joinRoom();
     }
 
     socket.on("connect", onConnect);
     socket.on("disconnect", onDisconnect);
 
-    // Listen for incoming messages
-    const handleNewMessage = (rawMsg: any) => {
-      if (rawMsg.threadId !== canonicalRoom) return;
+    // Load persisted room history on join
+    const handleThreadHistory = (payload: {
+      threadId: string;
+      messages: any[];
+    }) => {
+      if (!canonicalRoom || payload?.threadId !== canonicalRoom) return;
+      const historyList: ChatMessage[] = (payload.messages || []).map(
+        (rawMsg) => ({
+          id: rawMsg.id || `msg-${Date.now()}`,
+          senderName: rawMsg.senderName,
+          senderRole: rawMsg.senderRole,
+          text: rawMsg.text,
+          time: rawMsg.time || "Just now",
+          isMe: isOwnMessage(rawMsg),
+        })
+      );
+      setMessages(historyList);
+    };
 
-      const isMe =
-        rawMsg.senderName === currentUser.name ||
-        (rawMsg.senderRole === currentUser.role && rawMsg.senderEmail === currentUser.email);
+    // Listen for incoming realtime messages
+    const handleNewMessage = (rawMsg: any) => {
+      if (!canonicalRoom || rawMsg.threadId !== canonicalRoom) return;
 
       const incomingMsg: ChatMessage = {
         id: rawMsg.id || `msg-${Date.now()}`,
@@ -95,18 +129,24 @@ export function useRealtimeChat({
         senderRole: rawMsg.senderRole,
         text: rawMsg.text,
         time: rawMsg.time || "Just now",
-        isMe: isMe,
+        isMe: isOwnMessage(rawMsg),
       };
 
       setMessages((prev) => {
-        // Prevent duplicate messages
-        if (prev.some((m) => m.id === incomingMsg.id || (m.text === incomingMsg.text && m.time === incomingMsg.time && m.senderName === incomingMsg.senderName))) {
+        if (
+          prev.some(
+            (m) =>
+              m.id === incomingMsg.id ||
+              (m.text === incomingMsg.text &&
+                m.time === incomingMsg.time &&
+                m.senderName === incomingMsg.senderName)
+          )
+        ) {
           return prev;
         }
         return [...prev, incomingMsg];
       });
 
-      // Clear typing indicator for sender
       setTypingUser(null);
 
       if (onMessageReceivedRef.current) {
@@ -114,9 +154,12 @@ export function useRealtimeChat({
       }
     };
 
-    // Listen for typing indicators
-    const handleUserTyping = (data: { threadId: string; userName: string; isTyping: boolean }) => {
-      if (data.threadId !== canonicalRoom) return;
+    const handleUserTyping = (data: {
+      threadId: string;
+      userName: string;
+      isTyping: boolean;
+    }) => {
+      if (!canonicalRoom || data.threadId !== canonicalRoom) return;
       if (data.userName === currentUser.name) return;
 
       if (data.isTyping) {
@@ -130,30 +173,35 @@ export function useRealtimeChat({
       }
     };
 
+    socket.on("thread_history", handleThreadHistory);
     socket.on("new_message", handleNewMessage);
     socket.on("user_typing", handleUserTyping);
 
     return () => {
-      socket.emit("leave_thread", { threadId: canonicalRoom });
+      if (canonicalRoom) {
+        socket.emit("leave_thread", { threadId: canonicalRoom });
+      }
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
+      socket.off("thread_history", handleThreadHistory);
       socket.off("new_message", handleNewMessage);
       socket.off("user_typing", handleUserTyping);
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     };
-  }, [threadId, currentUser.name, currentUser.role, currentUser.email]);
+  }, [threadId, currentUser.name, currentUser.role, currentUser.email, isOwnMessage]);
 
-  // Send message
   const sendMessage = useCallback(
     (text: string, attachmentName?: string) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
-
       const canonicalRoom = resolveCanonicalRoomId(threadId);
-      const socket = getSocket();
+      if (!trimmed || !canonicalRoom) return;
 
+      const socket = connectSocket();
       const now = new Date();
-      const timeStr = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const timeStr = now.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
 
       const newChatMessage: ChatMessage = {
         id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
@@ -164,7 +212,6 @@ export function useRealtimeChat({
         isMe: true,
       };
 
-      // Emit to Socket.IO if connected
       if (socket && socket.connected) {
         socket.emit("send_message", {
           threadId: canonicalRoom,
@@ -175,7 +222,6 @@ export function useRealtimeChat({
           time: timeStr,
           attachmentName,
         });
-        // Stop typing indicator on send
         socket.emit("typing", {
           threadId: canonicalRoom,
           userName: currentUser.name,
@@ -183,13 +229,15 @@ export function useRealtimeChat({
           isTyping: false,
         });
       } else {
-        // Fallback optimistic update if offline
         setMessages((prev) => [...prev, newChatMessage]);
       }
 
-      // Persist to instructorStore if relevant thread
       try {
-        if (threadId.startsWith("th-") || threadId === "th-1" || threadId === "th-admin") {
+        if (
+          threadId.startsWith("th-") ||
+          threadId === "th-1" ||
+          threadId === "th-admin"
+        ) {
           instructorStore.sendChatMessage(threadId, trimmed, currentUser.name);
         }
       } catch (err) {
@@ -201,11 +249,11 @@ export function useRealtimeChat({
     [threadId, currentUser]
   );
 
-  // Send typing notification
   const sendTyping = useCallback(
     (isTyping: boolean) => {
-      const socket = getSocket();
       const canonicalRoom = resolveCanonicalRoomId(threadId);
+      if (!canonicalRoom) return;
+      const socket = getSocket();
       if (socket && socket.connected) {
         socket.emit("typing", {
           threadId: canonicalRoom,

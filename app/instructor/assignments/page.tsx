@@ -17,6 +17,8 @@ import {
   Link as LinkIcon,
   ClipboardCheck,
   MessageSquare,
+  Upload,
+  Paperclip,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,6 +35,7 @@ import {
   useUpdateAssignmentMutation,
   useDeleteAssignmentMutation,
   useGradeSubmissionMutation,
+  useUploadMutation,
 } from "@/hooks/api";
 
 const TOPIC_OPTIONS = ["Homework", "Lab", "Quiz", "Project", "Reading", "Exam Prep"];
@@ -57,11 +60,13 @@ export default function InstructorAssignmentsPage() {
   const updateMutation = useUpdateAssignmentMutation();
   const deleteMutation = useDeleteAssignmentMutation();
   const gradeMutation = useGradeSubmissionMutation();
+  const uploadMutation = useUploadMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
   const [topicFilter, setTopicFilter] = useState("all");
   const [notice, setNotice] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
@@ -71,6 +76,8 @@ export default function InstructorAssignmentsPage() {
     dueDate: "",
     maxPoints: 100,
     referenceUrl: "",
+    attachmentUrl: "",
+    attachmentName: "",
     description: "",
   });
 
@@ -157,6 +164,8 @@ export default function InstructorAssignmentsPage() {
       dueDate: createForm.dueDate || "No due date",
       maxPoints: Number(createForm.maxPoints) || 100,
       referenceUrl: createForm.referenceUrl.trim(),
+      attachmentUrl: createForm.attachmentUrl.trim(),
+      attachmentName: createForm.attachmentName.trim(),
       description: createForm.description.trim(),
       advisorName: authName,
       status: "assigned",
@@ -164,6 +173,7 @@ export default function InstructorAssignmentsPage() {
 
     showNotice(`Posted "${createForm.title.trim()}" to ${chosenProg.title}.`);
     setIsCreateOpen(false);
+    setUploadError(null);
     setCreateForm({
       title: "",
       courseId: myPrograms[0]?._id || "",
@@ -171,8 +181,44 @@ export default function InstructorAssignmentsPage() {
       dueDate: "",
       maxPoints: 100,
       referenceUrl: "",
+      attachmentUrl: "",
+      attachmentName: "",
       description: "",
     });
+  };
+
+  const handleAttachmentUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: "create" | "edit"
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    try {
+      const uploaded = await uploadMutation.mutateAsync({
+        file,
+        folder: "assignments",
+      });
+      if (uploaded?.url) {
+        if (target === "create") {
+          setCreateForm((prev) => ({
+            ...prev,
+            attachmentUrl: uploaded.url,
+            attachmentName: file.name,
+          }));
+        } else if (editingItem) {
+          setEditingItem({
+            ...editingItem,
+            attachmentUrl: uploaded.url,
+            attachmentName: file.name,
+          });
+        }
+      }
+    } catch (err: any) {
+      setUploadError(err?.message || "Failed to upload file.");
+    } finally {
+      e.target.value = "";
+    }
   };
 
   const handleEditSubmit = async (e: React.FormEvent) => {
@@ -197,6 +243,8 @@ export default function InstructorAssignmentsPage() {
         dueDate: editingItem.dueDate,
         maxPoints: Number(editingItem.maxPoints) || 100,
         referenceUrl: editingItem.referenceUrl || "",
+        attachmentUrl: editingItem.attachmentUrl || "",
+        attachmentName: editingItem.attachmentName || "",
         description: editingItem.description || "",
       },
     });
@@ -620,9 +668,73 @@ export default function InstructorAssignmentsPage() {
                   onChange={(e) =>
                     setCreateForm({ ...createForm, description: e.target.value })
                   }
-                  placeholder="Explain what students should build, write, or submit..."
+                  placeholder="Enter instructions"
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0A5C4C]"
                 />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1.5">
+                  Attach File (Video, PDF, Image)
+                </label>
+                {uploadError && (
+                  <p className="text-[11px] font-semibold text-rose-600 mb-1.5">
+                    {uploadError}
+                  </p>
+                )}
+                {createForm.attachmentUrl ? (
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800">
+                    <a
+                      href={createForm.attachmentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 font-bold truncate hover:underline"
+                    >
+                      <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {createForm.attachmentName || "Attached file"}
+                      </span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCreateForm((prev) => ({
+                          ...prev,
+                          attachmentUrl: "",
+                          attachmentName: "",
+                        }))
+                      }
+                      className="text-rose-600 hover:underline font-bold shrink-0 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-2xl p-4 text-center cursor-pointer relative bg-slate-50/50 transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf,video/*,.doc,.docx,.ppt,.pptx,.zip"
+                      onChange={(e) => handleAttachmentUpload(e, "create")}
+                      disabled={uploadMutation.isPending}
+                      className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    />
+                    <div className="flex flex-col items-center gap-1 text-slate-500">
+                      {uploadMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-sky-600" />
+                      ) : (
+                        <Upload className="w-4 h-4 text-sky-600" />
+                      )}
+                      <span className="font-semibold text-slate-700">
+                        {uploadMutation.isPending
+                          ? "Uploading file..."
+                          : "Click to upload Video, PDF, or Image"}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        MP4, WebM, PDF, PNG, JPG, DOCX up to 100MB
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -953,6 +1065,55 @@ export default function InstructorAssignmentsPage() {
                   }
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
                 />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1.5">
+                  Attach File (Video, PDF, Image)
+                </label>
+                {editingItem.attachmentUrl ? (
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800">
+                    <a
+                      href={editingItem.attachmentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 font-bold truncate hover:underline"
+                    >
+                      <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {editingItem.attachmentName || "Attached file"}
+                      </span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingItem({
+                          ...editingItem,
+                          attachmentUrl: "",
+                          attachmentName: "",
+                        })
+                      }
+                      className="text-rose-600 hover:underline font-bold shrink-0 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-slate-200 hover:border-sky-400 rounded-2xl p-3.5 text-center cursor-pointer relative bg-slate-50/50 transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf,video/*,.doc,.docx,.ppt,.pptx,.zip"
+                      onChange={(e) => handleAttachmentUpload(e, "edit")}
+                      disabled={uploadMutation.isPending}
+                      className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    />
+                    <span className="text-slate-600 font-semibold">
+                      {uploadMutation.isPending
+                        ? "Uploading file..."
+                        : "Click to upload Video, PDF, or Image"}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Navbar } from "@/components/home/Navbar";
 import { Footer } from "@/components/home/Footer";
 import { ProgramCard } from "@/components/shared/ProgramCard";
-import { ConsultationBanner } from "@/components/shared/ConsultationBanner";
+import { SoftSkyGlow } from "@/components/shared/MotionPrimitives";
 import { Search, User, Users, BookOpen } from "lucide-react";
 import {
   Select,
@@ -89,10 +89,11 @@ export default function ProgramsPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FBFBFA]">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-sky-50/60 via-white to-sky-50/30 dark:from-[#0b141d] dark:via-[#0b141d] dark:to-[#0f1c29]">
       <Navbar />
 
-      <main className="flex-1">
+      <main className="relative flex-1 overflow-hidden">
+        <SoftSkyGlow />
         {/* Header Hero Section */}
         <section className="pt-12 pb-10 bg-[#FBFBFA] border-b border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -290,15 +291,6 @@ export default function ProgramsPage() {
             </div>
           </div>
         </section>
-
-        {/* Consultation Banner */}
-        <ConsultationBanner
-          eyebrow="THEIR NEXT CHAPTER STARTS WITH A CONVERSATION"
-          title="Not sure where to begin? That's our starting point."
-          subtitle="No commitment. Just a helpful place to begin."
-          buttonText="Book a free consultation"
-          href="/consultation"
-        />
       </main>
 
       <Footer />

@@ -3,11 +3,13 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Search, Send, MessageSquare, GraduationCap } from "lucide-react";
 import { useRealtimeChat, ChatUser } from "@/hooks/useRealtimeChat";
-import { getStoredAuth } from "@/lib/api/client";
+import { getAuthToken, getStoredAuth } from "@/lib/api/client";
 import {
   useMyEnrollmentsQuery,
+  useProfileQuery,
   useProgramsQuery,
   useTutorsQuery,
 } from "@/hooks/api";
@@ -22,23 +24,50 @@ const extractId = (val: any): string => {
 function MessagesContent() {
   const searchParams = useSearchParams();
   const advisorParam = searchParams ? searchParams.get("advisor") : null;
+  const { data: session } = useSession();
 
   const { data: enrollments, isLoading: enrollmentsLoading } = useMyEnrollmentsQuery();
-  const { data: programs } = useProgramsQuery();
-  const { data: tutors } = useTutorsQuery();
-
-  const [studentName, setStudentName] = useState("Student");
-  const [studentEmail, setStudentEmail] = useState("");
+  const { data: programs } = useProgramsQuery({ all: "true" });
+  const { data: tutors } = useTutorsQuery({ all: "true" });
+  const [hasToken, setHasToken] = useState(false);
+  const [storedName, setStoredName] = useState("");
+  const [storedEmail, setStoredEmail] = useState("");
   const [activeThread, setActiveThread] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const auth = getStoredAuth();
-    if (auth?.name) setStudentName(auth.name);
-    if (auth?.email) setStudentEmail(auth.email.toLowerCase().trim());
+    const sync = () => {
+      const auth = getStoredAuth();
+      setStoredName(auth?.name || "");
+      setStoredEmail((auth?.email || "").toLowerCase().trim());
+      setHasToken(Boolean(getAuthToken()));
+    };
+    sync();
+    window.addEventListener("auth-session-updated", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("auth-session-updated", sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
+
+  const { data: liveProfile } = useProfileQuery(hasToken);
+
+  const studentName =
+    liveProfile?.name ||
+    session?.user?.name ||
+    storedName ||
+    "Student";
+  const studentEmail = (
+    liveProfile?.email ||
+    session?.user?.email ||
+    storedEmail ||
+    ""
+  )
+    .toLowerCase()
+    .trim();
 
   // Only show instructors connected to the student's enrolled program(s)
   const advisors = useMemo(() => {
@@ -60,9 +89,14 @@ function MessagesContent() {
       }
     >();
 
-    const safeStudentKey = studentEmail || "student";
-
     for (const enr of activeEnrollments) {
+      const resolvedStudentKey = (
+        enr.studentEmail ||
+        studentEmail ||
+        String(enr.studentId || "student")
+      )
+        .toLowerCase()
+        .trim();
       const enrProgId = extractId(enr.programId);
       const prog = (programs ?? []).find(
         (p) => p._id === enrProgId || p.title === enr.programTitle
@@ -106,7 +140,7 @@ function MessagesContent() {
         } else {
           tutorMap.set(t._id, {
             id: t._id,
-            roomId: `chat:${safeStudentKey}::${tutorKey}`,
+            roomId: `chat:${resolvedStudentKey}::${tutorKey}`,
             name: t.name,
             email: t.email || "",
             role: t.title || t.role || "Course Instructor",

@@ -201,6 +201,8 @@ export interface AssignmentItem {
   topic?: string;
   description?: string;
   referenceUrl?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
   meta?: string;
   maxPoints?: number;
   dueDate: string;
@@ -293,4 +295,121 @@ export interface UpdateStaffPayload {
   phone?: string;
   role?: "admin" | "coordinator" | "finance_manager" | "content_manager";
   status?: "active" | "suspended";
+}
+
+export interface ConsultationItem {
+  _id: string;
+  requestCode: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  grade: string;
+  programId?: string;
+  programTitle: string;
+  preferredDate: string;
+  preferredTime: string;
+  timezone?: string;
+  notes?: string;
+  status: "pending" | "complete";
+  isRead: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface CreateConsultationPayload {
+  fullName: string;
+  email: string;
+  phone: string;
+  grade: string;
+  programId?: string;
+  programTitle: string;
+  preferredDate: string;
+  preferredTime: string;
+  timezone?: string;
+  notes?: string;
+}
+
+export interface UpdateConsultationPayload {
+  status?: "pending" | "complete";
+  isRead?: boolean;
+  notes?: string;
+  preferredDate?: string;
+  preferredTime?: string;
+}
+
+export type ActivityCategory =
+  | "Role"
+  | "Payment"
+  | "Consultation"
+  | "User"
+  | "Program"
+  | "Subject"
+  | "Tutor"
+  | "Schedule";
+
+export type ActivityResult =
+  | "Approved"
+  | "Completed"
+  | "Created"
+  | "Updated"
+  | "Rejected"
+  | "Deleted"
+  | "Pending";
+
+export interface ActivityLogItem {
+  _id: string;
+  eventCode: string;
+  event: string;
+  record: string;
+  actorId?: string;
+  actorName: string;
+  actorRole: string;
+  category: ActivityCategory;
+  result: ActivityResult;
+  details: string;
+  createdAt: string;
+}
+
+export type PlatformPostType = "activity" | "achievement" | "resource";
+
+export interface PlatformPostItem {
+  _id: string;
+  type: PlatformPostType;
+  title: string;
+  slug: string;
+  category: string;
+  summary: string;
+  content: string;
+  imageUrl?: string;
+  eventDate?: string;
+  metricBadge?: string;
+  externalUrl?: string;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface CreatePlatformPostPayload {
+  type: PlatformPostType;
+  title: string;
+  category?: string;
+  summary?: string;
+  content?: string;
+  imageUrl?: string;
+  eventDate?: string;
+  metricBadge?: string;
+  externalUrl?: string;
+  isPublished?: boolean;
+}
+
+export interface SiteContactInfo {
+  _id?: string;
+  email: string;
+  phone: string;
+  address: string;
+  officeHours: string;
+  facebookUrl?: string;
+  telegramUrl?: string;
+  youtubeUrl?: string;
+  note?: string;
 }

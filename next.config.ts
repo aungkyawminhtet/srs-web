@@ -7,7 +7,11 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: [
       "lucide-react",
+      "framer-motion",
       "@tanstack/react-query",
+      "recharts",
+      "date-fns",
+      "@base-ui/react",
     ],
   },
   images: {
