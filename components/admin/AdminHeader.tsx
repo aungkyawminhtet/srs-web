@@ -62,6 +62,48 @@ export function AdminHeader() {
       ];
     }
 
+    if (section === "students") {
+      return [
+        { label: "User management", href: "/admin/students?tab=students" },
+        { label: "Student Detail" },
+      ];
+    }
+
+    if (section === "programs") {
+      return [
+        { label: "Programs", href: "/admin/programs" },
+        { label: "Program Detail" },
+      ];
+    }
+
+    if (section === "payments") {
+      return [
+        { label: "Payments", href: "/admin/payments" },
+        { label: "Payment Detail" },
+      ];
+    }
+
+    if (section === "consultations") {
+      return [
+        { label: "Consultations", href: "/admin/consultations" },
+        { label: "Consultation Detail" },
+      ];
+    }
+
+    if (section === "lessons") {
+      return [
+        { label: "Lessons", href: "/admin/lessons" },
+        { label: "Lesson Detail" },
+      ];
+    }
+
+    if (section === "activity") {
+      return [
+        { label: "Activity history", href: "/admin/activity" },
+        { label: "Event Detail" },
+      ];
+    }
+
     return [{ label: sectionLabel }];
   };
 

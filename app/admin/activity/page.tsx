@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { Download, Eye, X } from "lucide-react";
 import {
   Table,
@@ -319,14 +320,13 @@ export default function AdminActivityHistoryPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="py-3.5 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setViewingEvent(evt)}
-                        className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 cursor-pointer"
+                      <Link
+                        href={`/admin/activity/${evt._id}`}
+                        className="inline-flex p-1.5 hover:bg-sky-50 rounded-lg text-slate-600 hover:text-sky-700 transition-colors"
                         title="View Details"
                       >
                         <Eye className="w-4 h-4" />
-                      </button>
+                      </Link>
                     </TableCell>
                   </TableRow>
                 ))

@@ -180,7 +180,7 @@ function LoginContent() {
             <GraduationCap className="w-5 h-5 text-emerald-300" />
           </div>
           <span className="text-2xl font-black text-[#0B1E2B] font-display tracking-tight">
-            fun &amp; learn
+            Technoverse
           </span>
         </Link>
         <h2 className="text-2xl sm:text-3xl font-black text-[#0B1E2B] font-display">

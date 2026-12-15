@@ -284,7 +284,7 @@ export default function ProgramDetailPage() {
     })
     .slice(0, 3);
 
-  const programSlugOrId = program.slug || program._id;
+  const programSlugOrId = program._id;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFBFA]">
@@ -302,17 +302,6 @@ export default function ProgramDetailPage() {
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All programs</span>
               </Link>
-              <span>/</span>
-              {subjectHref ? (
-                <Link
-                  href={subjectHref}
-                  className="text-slate-600 hover:text-[#0A5C4C] transition-colors font-semibold"
-                >
-                  {subjectLabel}
-                </Link>
-              ) : (
-                <span className="text-slate-600">{subjectLabel}</span>
-              )}
               <span>/</span>
               <span className="text-slate-800 font-bold truncate">
                 {program.title}

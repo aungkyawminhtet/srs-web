@@ -43,7 +43,7 @@ export function Hero() {
               <span className="font-semibold text-slate-900 dark:text-white">
                 “I get it!”
               </span>{" "}
-              to lifelong milestones. Fun &amp; Learn matches your learner with certified mentors who adapt to their pace, style, and curriculum.
+              to lifelong milestones. Technoverse Myanmar matches your learner with certified mentors who adapt to their pace, style, and curriculum.
             </p>
 
             {/* CTA Buttons */}

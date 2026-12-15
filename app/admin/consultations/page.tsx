@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Plus,
@@ -448,14 +449,13 @@ function AdminConsultationsContent() {
 
                     <TableCell className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenDetail(item)}
-                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 cursor-pointer"
+                        <Link
+                          href={`/admin/consultations/${item._id}`}
+                          className="p-1.5 hover:bg-sky-50 rounded-lg text-slate-600 hover:text-sky-700 transition-colors"
                           title="View Consultation Details"
                         >
                           <Eye className="w-4 h-4" />
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => handleToggleStatus(item)}

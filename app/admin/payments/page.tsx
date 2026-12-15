@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   Download,
   Eye,
@@ -318,14 +319,13 @@ export default function AdminPaymentsPage() {
                     </TableCell>
                     <TableCell className="py-3.5 px-4 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setViewingItem(item)}
-                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
+                        <Link
+                          href={`/admin/payments/${item._id}`}
+                          className="p-1.5 rounded-lg hover:bg-sky-50 text-slate-600 hover:text-sky-700 transition-colors"
                           title="View receipt & details"
                         >
                           <Eye className="w-4 h-4" />
-                        </button>
+                        </Link>
                         {item.status !== "approved" && (
                           <button
                             type="button"

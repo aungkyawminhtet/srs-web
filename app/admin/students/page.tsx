@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
   Plus,
@@ -14,7 +15,10 @@ import {
   AlertTriangle,
   FileText,
   Loader2,
+  Users,
+  GraduationCap,
 } from "lucide-react";
+import { StudentManagementTab } from "./_components/StudentManagementTab";
 import type {
   AccountRole,
   StudentListItem as StudentRecord,
@@ -139,6 +143,15 @@ export default function AdminUserManagementPage() {
     [serverUsers],
   );
 
+  const [activeTab, setActiveTab] = useState<"users" | "students">("users");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "students") {
+      setActiveTab("students");
+    }
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRole, setSelectedRole] = useState("all");
   const [selectedGrade, setSelectedGrade] = useState("all");
@@ -428,7 +441,42 @@ export default function AdminUserManagementPage() {
         </div>
       </div>
 
-      {/* Unified Registered Accounts Table (All non-tutor accounts) */}
+      {/* Section Switcher Tabs */}
+      <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/80">
+        <button
+          type="button"
+          onClick={() => setActiveTab("users")}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "users"
+              ? "bg-white text-slate-900 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Users className="w-3.5 h-3.5 text-sky-600" />
+          <span>User Accounts</span>
+          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-mono">
+            {users.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("students")}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeTab === "students"
+              ? "bg-white text-slate-900 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <GraduationCap className="w-3.5 h-3.5 text-sky-600" />
+          <span>Student Management</span>
+        </button>
+      </div>
+
+      {activeTab === "students" ? (
+        <StudentManagementTab users={users} />
+      ) : (
+      /* Unified Registered Accounts Table (All non-tutor accounts) */
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
         <TableToolbar
           search={
@@ -647,17 +695,13 @@ export default function AdminUserManagementPage() {
                       {/* Actions */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setViewingUser(user);
-                              setIsViewOpen(true);
-                            }}
-                            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer"
-                            title="View Account"
+                          <Link
+                            href={`/admin/students/${user._id}`}
+                            className="p-1.5 hover:bg-sky-50 rounded-lg text-slate-600 hover:text-sky-700 transition-colors"
+                            title="View Account Details"
                           >
                             <Eye className="w-4 h-4" />
-                          </button>
+                          </Link>
                           {canEditRow && (
                             <button
                               type="button"
@@ -707,6 +751,7 @@ export default function AdminUserManagementPage() {
           onPageSizeChange={pagination.setPageSize}
         />
       </div>
+      )}
 
       {/* --- ROLE INFORMATION DOCS MODAL (Opened via Docs Icon) --- */}
       {isRoleDocsOpen && (

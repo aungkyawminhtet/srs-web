@@ -41,7 +41,9 @@ import {
   useUpdateProgramMutation,
   useDeleteProgramMutation,
   useSubjectsQuery,
+  useCreateSubjectMutation,
   useTutorsQuery,
+  useAllEnrollmentsQuery,
 } from "@/hooks/api";
 
 export interface SyllabusModuleFormItem {
@@ -79,6 +81,7 @@ export interface AdminProgramRow extends AdminProgramFormState {
   id: string;
   delivery: string;
   mentorsCount: number;
+  studentsCount: number;
   progress: number;
   completedModules: number;
   totalModules: number;
@@ -187,7 +190,11 @@ export default function AdminProgramsPage() {
     all: "true",
   });
   const { data: dbSubjects } = useSubjectsQuery();
+  const createSubjectMutation = useCreateSubjectMutation();
   const { data: dbTutors } = useTutorsQuery({ all: "true" });
+  const { data: dbEnrollments } = useAllEnrollmentsQuery({ summary: "true" });
+  const [isAddingSubject, setIsAddingSubject] = useState(false);
+  const [newSubjectName, setNewSubjectName] = useState("");
   const createMutation = useCreateProgramMutation();
   const updateMutation = useUpdateProgramMutation();
   const deleteMutation = useDeleteProgramMutation();
@@ -204,8 +211,8 @@ export default function AdminProgramsPage() {
     headline: "",
     subject: "General",
     subjectId: "",
-    grades: "Level 1",
-    format: "Section 1",
+    grades: "",
+    format: "",
     price: "",
     duration: "",
     lessonsCount: "",
@@ -299,6 +306,23 @@ export default function AdminProgramsPage() {
           ? Math.round((completedModules / totalModules) * 100)
           : p.progress ?? 0;
 
+      const enrolledStudentKeys = new Set(
+        (dbEnrollments || [])
+          .filter(
+            (enr) =>
+              enr.status !== "rejected" &&
+              (extractId(enr.programId) === p._id ||
+                (enr.programTitle || "").toLowerCase() ===
+                  p.title.toLowerCase()),
+          )
+          .map(
+            (enr) =>
+              extractId(enr.studentId) ||
+              (enr.studentEmail || "").toLowerCase().trim() ||
+              enr._id,
+          ),
+      );
+
       return {
         id: p._id,
         slug: p.slug,
@@ -320,6 +344,7 @@ export default function AdminProgramsPage() {
         syllabus: savedSyllabus,
         instructorIds: mergedInstructorIds,
         mentorsCount: mergedInstructorIds.length,
+        studentsCount: enrolledStudentKeys.size,
         progress: computedProgress,
         completedModules,
         totalModules,
@@ -328,7 +353,7 @@ export default function AdminProgramsPage() {
         thumbnail: p.thumbnail || "",
       };
     });
-  }, [dbPrograms, dbSubjects, dbTutors]);
+  }, [dbPrograms, dbSubjects, dbTutors, dbEnrollments]);
 
   // Modal states
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -337,9 +362,6 @@ export default function AdminProgramsPage() {
     makeBlankForm(),
   );
 
-  const [viewingProgram, setViewingProgram] = useState<AdminProgramRow | null>(
-    null,
-  );
   const [deletingProgram, setDeletingProgram] =
     useState<AdminProgramRow | null>(null);
 
@@ -365,6 +387,35 @@ export default function AdminProgramsPage() {
       instructorIds: [...program.instructorIds],
     });
     setIsFormOpen(true);
+  };
+
+  const handleQuickAddSubject = async () => {
+    const cleanName = newSubjectName.trim();
+    if (!cleanName) return;
+    try {
+      const code =
+        cleanName
+          .replace(/[^a-zA-Z0-9]+/g, "")
+          .slice(0, 6)
+          .toUpperCase() || `SUB${Date.now().toString().slice(-3)}`;
+      const created = await createSubjectMutation.mutateAsync({
+        name: cleanName,
+        title: cleanName,
+        code,
+        description: `${cleanName} curriculum`,
+        status: "active",
+      });
+      setFormState((prev) => ({
+        ...prev,
+        subjectId: created._id,
+        subject: created.name || created.title || cleanName,
+      }));
+      setNewSubjectName("");
+      setIsAddingSubject(false);
+      showNotice(`Subject "${cleanName}" added and selected.`);
+    } catch (err: any) {
+      setFormError(err?.message || "Failed to create subject.");
+    }
   };
 
   const handleSubjectSelect = (val: string) => {
@@ -534,16 +585,24 @@ export default function AdminProgramsPage() {
   const subjectSelectOptions = useMemo(() => {
     const dbOpts = (dbSubjects || []).map((s) => ({
       value: s._id,
-      label: `${s.name || s.title} (${s.code})`,
+      label: s.code ? `${s.name || s.title} (${s.code})` : `${s.name || s.title}`,
     }));
-    const fallbackOpts = BASE_SUBJECT_OPTIONS.filter(
-      (name) =>
-        !(dbSubjects || []).some(
-          (s) => (s.name || s.title || "").toLowerCase() === name.toLowerCase(),
-        ),
-    ).map((name) => ({ value: name, label: name }));
-    return [{ value: "none", label: "None" }, ...dbOpts, ...fallbackOpts];
+    return [{ value: "none", label: "None" }, ...dbOpts];
   }, [dbSubjects]);
+
+  const dynamicLevelOptions = useMemo(() => {
+    const fromDb = programs
+      .map((p) => p.grades)
+      .filter((v): v is string => Boolean(v && v.trim()));
+    return Array.from(new Set([...fromDb, ...GRADE_OPTIONS]));
+  }, [programs]);
+
+  const dynamicFormatOptions = useMemo(() => {
+    const fromDb = programs
+      .map((p) => p.format)
+      .filter((v): v is string => Boolean(v && v.trim()));
+    return Array.from(new Set([...fromDb, ...FORMAT_OPTIONS]));
+  }, [programs]);
 
   return (
     <div className="space-y-6 sm:space-y-8 pb-12 font-sans">
@@ -659,6 +718,9 @@ export default function AdminProgramsPage() {
                   Mentors
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
+                  Students
+                </TableHead>
+                <TableHead className="py-3.5 px-4 font-bold text-slate-500">
                   Grades
                 </TableHead>
                 <TableHead className="py-3.5 px-4 font-bold text-slate-500">
@@ -701,6 +763,9 @@ export default function AdminProgramsPage() {
                       <Skeleton className="h-4 w-16" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell className="py-3.5 px-4">
                       <Skeleton className="h-4 w-24" />
                     </TableCell>
                     <TableCell className="py-3.5 px-4">
@@ -713,7 +778,7 @@ export default function AdminProgramsPage() {
                 ))
               ) : filteredPrograms.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-12 text-center">
+                  <TableCell colSpan={9} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-slate-500">
                       <BookOpen className="w-8 h-8 text-slate-300" />
                       <p className="text-sm font-bold text-slate-700">
@@ -750,16 +815,27 @@ export default function AdminProgramsPage() {
                         </div>
                         <div className="min-w-0 max-w-xs">
                           <Link
-                            href={`/programs/${program.slug || program.id}`}
+                            href={`/programs/${program.id}`}
                             target="_blank"
                             className="font-bold text-slate-900 hover:text-[#0A5C4C] text-sm truncate block"
                           >
                             {program.name}
                           </Link>
-                          <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            {program.delivery} · {program.syllabus.length}{" "}
-                            modules
-                          </div>
+                          {(() => {
+                            const fullOutline = `${program.delivery} · ${program.syllabus.length} modules`;
+                            const shortOutline =
+                              fullOutline.length > 25
+                                ? `${fullOutline.slice(0, 25).trimEnd()}...`
+                                : fullOutline;
+                            return (
+                              <div
+                                title={fullOutline}
+                                className="text-[11px] text-slate-500 truncate mt-0.5"
+                              >
+                                {shortOutline}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
                     </TableCell>
@@ -778,6 +854,17 @@ export default function AdminProgramsPage() {
                         <Users className="w-3.5 h-3.5 text-slate-400" />
                         <span>{program.mentorsCount}</span>
                       </span>
+                    </TableCell>
+
+                    <TableCell className="py-3.5 px-4">
+                      <Link
+                        href={`/admin/students?tab=students&program=${encodeURIComponent(program.name)}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-700 text-xs font-bold transition-colors"
+                        title={`View ${program.studentsCount} enrolled student(s) in ${program.name}`}
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>{program.studentsCount}</span>
+                      </Link>
                     </TableCell>
 
                     <TableCell className="py-3.5 px-4 font-semibold text-slate-700">
@@ -834,21 +921,12 @@ export default function AdminProgramsPage() {
                     <TableCell className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
-                          href={`/programs/${program.slug || program.id}`}
-                          target="_blank"
-                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-[#0A5C4C] transition-colors"
-                          title="Open Public Detail Page"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => setViewingProgram(program)}
-                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer"
-                          title="Quick Summary"
+                          href={`/admin/programs/${program.id}`}
+                          className="p-1.5 hover:bg-sky-50 rounded-lg text-slate-600 hover:text-sky-700 transition-colors"
+                          title="View Program Details"
                         >
                           <Eye className="w-4 h-4" />
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => openEditModal(program)}
@@ -971,9 +1049,18 @@ export default function AdminProgramsPage() {
                   </div>
 
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">
-                      Connected Subject
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-bold text-slate-700">
+                        Connected Subject
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingSubject((prev) => !prev)}
+                        className="text-[11px] font-bold text-sky-600 hover:text-sky-700 cursor-pointer"
+                      >
+                        {isAddingSubject ? "Cancel" : "+ New Subject"}
+                      </button>
+                    </div>
                     <FormSelect
                       value={
                         formState.subjectId
@@ -1004,21 +1091,55 @@ export default function AdminProgramsPage() {
                       }
                       className="bg-white"
                     />
+                    {isAddingSubject && (
+                      <div className="mt-2 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={newSubjectName}
+                          onChange={(e) => setNewSubjectName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleQuickAddSubject();
+                            }
+                          }}
+                          placeholder="Enter new subject name"
+                          className="flex-1 px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-sky-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleQuickAddSubject}
+                          disabled={
+                            createSubjectMutation.isPending ||
+                            !newSubjectName.trim()
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {createSubjectMutation.isPending ? "..." : "Add"}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">
                       Grade / Learner Level
                     </label>
-                    <FormSelect
+                    <input
+                      type="text"
+                      list="program-level-suggestions"
                       value={formState.grades}
-                      onChange={(val) =>
-                        setFormState({ ...formState, grades: val })
+                      onChange={(e) =>
+                        setFormState({ ...formState, grades: e.target.value })
                       }
-                      options={Array.from(
-                        new Set([formState.grades, ...GRADE_OPTIONS]),
-                      ).map((g) => ({ value: g, label: g }))}
+                      placeholder="Enter level or age"
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-sky-500"
                     />
+                    <datalist id="program-level-suggestions">
+                      {dynamicLevelOptions.map((g) => (
+                        <option key={g} value={g} />
+                      ))}
+                    </datalist>
                   </div>
 
                   <div>
@@ -1122,15 +1243,21 @@ export default function AdminProgramsPage() {
                     <label className="font-bold text-slate-700 block mb-1">
                       Delivery Format
                     </label>
-                    <FormSelect
+                    <input
+                      type="text"
+                      list="program-format-suggestions"
                       value={formState.format}
-                      onChange={(val) =>
-                        setFormState({ ...formState, format: val })
+                      onChange={(e) =>
+                        setFormState({ ...formState, format: e.target.value })
                       }
-                      options={Array.from(
-                        new Set([formState.format, ...FORMAT_OPTIONS]),
-                      ).map((f) => ({ value: f, label: f }))}
+                      placeholder="Enter section or format"
+                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-sky-500"
                     />
+                    <datalist id="program-format-suggestions">
+                      {dynamicFormatOptions.map((f) => (
+                        <option key={f} value={f} />
+                      ))}
+                    </datalist>
                   </div>
 
                   <div className="sm:col-span-2 lg:col-span-4">
@@ -1432,105 +1559,6 @@ export default function AdminProgramsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* --- VIEW DETAILS MODAL --- */}
-      {viewingProgram && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 border border-slate-200 shadow-2xl relative animate-in fade-in zoom-in-95 max-h-[88vh] overflow-y-auto">
-            <button
-              type="button"
-              onClick={() => setViewingProgram(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-full cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {viewingProgram.thumbnail && (
-              <div className="w-full h-40 rounded-2xl overflow-hidden mb-4 border border-slate-200">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={viewingProgram.thumbnail}
-                  alt={viewingProgram.name}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="font-semibold text-xs text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-                {viewingProgram.subject}
-              </span>
-              <span className="font-semibold text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded">
-                {viewingProgram.grades}
-              </span>
-              <span className="font-semibold text-xs text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded">
-                {viewingProgram.syllabus.length} modules ·{" "}
-                {viewingProgram.mentorsCount} mentors
-              </span>
-            </div>
-
-            <h3 className="text-lg font-black text-[#0B1E2B] font-display">
-              {viewingProgram.name}
-            </h3>
-            {viewingProgram.headline && (
-              <p className="text-xs font-semibold text-[#0A5C4C] mt-0.5">
-                {viewingProgram.headline}
-              </p>
-            )}
-            <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-              {viewingProgram.overview || viewingProgram.promise}
-            </p>
-
-            <div className="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span className="font-semibold text-slate-500">Delivery:</span>
-                <span>{viewingProgram.delivery}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span className="font-semibold text-slate-500">Schedule:</span>
-                <span>{viewingProgram.scheduleOptions}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span className="font-semibold text-slate-500">Tuition:</span>
-                <span className="font-bold text-slate-900">
-                  {viewingProgram.price}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-100 flex justify-between items-center">
-              <Link
-                href={`/programs/${viewingProgram.slug || viewingProgram.id}`}
-                target="_blank"
-                className="text-xs font-bold text-[#0A5C4C] hover:underline inline-flex items-center gap-1"
-              >
-                <span>Open client detail page</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </Link>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = viewingProgram;
-                    setViewingProgram(null);
-                    openEditModal(target);
-                  }}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 cursor-pointer"
-                >
-                  Edit Details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewingProgram(null)}
-                  className="px-5 py-2 bg-[#0A5C4C] text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}

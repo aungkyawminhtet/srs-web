@@ -57,7 +57,7 @@ export default function ActivitiesPage() {
               </span>
             </h1>
             <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-              Explore our latest workshops, student milestones, and ways to connect with the Fun &amp; Learn team.
+              Explore our latest workshops, student milestones, and ways to connect with the Technoverse Myanmar team.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {[

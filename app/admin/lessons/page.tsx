@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import Link from "next/link";
 import {
   Plus,
   Search,
@@ -41,6 +42,8 @@ import {
   useUpdateScheduleMutation,
   useDeleteScheduleMutation,
   useTutorsQuery,
+  useProgramsQuery,
+  useSubjectsQuery,
 } from "@/hooks/api";
 
 const DAYS_OPTIONS = [
@@ -76,15 +79,47 @@ export default function AdminLessonsPage() {
   // Live Database Queries & Mutations
   const { data: dbLessons, isLoading } = useSchedulesQuery();
   const { data: dbTutors } = useTutorsQuery({ all: "true" });
+  const { data: dbPrograms } = useProgramsQuery({ all: "true" });
+  const { data: dbSubjects } = useSubjectsQuery();
   const createMutation = useCreateScheduleMutation();
   const updateMutation = useUpdateScheduleMutation();
   const deleteMutation = useDeleteScheduleMutation();
 
   const lessons: ScheduleItem[] = dbLessons ?? [];
 
+  const resolveProgramCode = (prog: NonNullable<typeof dbPrograms>[number]) => {
+    const sid =
+      typeof prog.subjectId === "object"
+        ? prog.subjectId?._id
+        : prog.subjectId;
+    const subj = (dbSubjects ?? []).find(
+      (s) =>
+        (sid && s._id === sid) ||
+        (prog.subject &&
+          (s.name || s.title || "").toLowerCase() ===
+            prog.subject.toLowerCase()),
+    );
+    if (subj?.code) return subj.code.toUpperCase();
+    const words = prog.title
+      .replace(/[^a-zA-Z0-9\s]/g, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const prefix =
+      words.length >= 2
+        ? words
+            .slice(0, 3)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()
+        : (words[0] || "CRS").slice(0, 4).toUpperCase();
+    return `${prefix}-101`;
+  };
+
   // Modals
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
+    programId: "",
     courseCode: "",
     courseTitle: "",
     dayIndex: 1,
@@ -95,6 +130,23 @@ export default function AdminLessonsPage() {
     buildingRoom: "",
     tutorName: "",
   });
+
+  const handleSelectProgramForCreate = (programId: string) => {
+    if (!programId) {
+      setCreateForm((prev) => ({ ...prev, programId: "" }));
+      return;
+    }
+    const prog = (dbPrograms ?? []).find((p) => p._id === programId);
+    if (!prog) return;
+    setCreateForm((prev) => ({
+      ...prev,
+      programId: prog._id,
+      courseCode: resolveProgramCode(prog),
+      courseTitle: prog.title,
+      tutorName: prog.tutorName || prev.tutorName,
+      section: prog.format || prev.section,
+    }));
+  };
 
   const [viewingLesson, setViewingLesson] = useState<ScheduleItem | null>(null);
   const [editingLesson, setEditingLesson] = useState<ScheduleItem | null>(null);
@@ -148,6 +200,7 @@ export default function AdminLessonsPage() {
 
     try {
       await createMutation.mutateAsync({
+        ...(createForm.programId ? { programId: createForm.programId } : {}),
         courseCode: createForm.courseCode.trim(),
         courseTitle: createForm.courseTitle.trim(),
         dayIndex: dayObj.index,
@@ -168,14 +221,15 @@ export default function AdminLessonsPage() {
       showNotice(`Lesson "${createForm.courseTitle}" created.`);
       setIsCreateOpen(false);
       setCreateForm({
+        programId: "",
         courseCode: "",
         courseTitle: "",
         dayIndex: 1,
-        startTime: "09:00",
-        endTime: "11:00",
-        section: "1",
+        startTime: "",
+        endTime: "",
+        section: "",
         teachingType: "LECT",
-        buildingRoom: "Online Room 101",
+        buildingRoom: "",
         tutorName: "",
       });
     } catch (err: any) {
@@ -458,14 +512,13 @@ export default function AdminLessonsPage() {
 
                     <TableCell className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setViewingLesson(item)}
-                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer"
+                        <Link
+                          href={`/admin/lessons/${item._id}`}
+                          className="p-1.5 hover:bg-sky-50 rounded-lg text-slate-600 hover:text-sky-700 transition-colors"
                           title="View Details"
                         >
                           <Eye className="w-4 h-4" />
-                        </button>
+                        </Link>
                         <button
                           type="button"
                           onClick={() => {
@@ -531,6 +584,23 @@ export default function AdminLessonsPage() {
             )}
 
             <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">
+                  Available Courses / Programs
+                </label>
+                <FormSelect
+                  value={createForm.programId}
+                  onChange={handleSelectProgramForCreate}
+                  options={[
+                    { value: "", label: "Select a course (auto-fills code & title)" },
+                    ...(dbPrograms ?? []).map((prog) => ({
+                      value: prog._id,
+                      label: `${prog.title} (${resolveProgramCode(prog)})`,
+                    })),
+                  ]}
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">

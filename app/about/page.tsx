@@ -89,7 +89,7 @@ export default function AboutUsPage() {
               <FadeInUp className="lg:col-span-7 space-y-6">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-100/80 dark:bg-sky-950/60 border border-sky-200/80 dark:border-sky-400/25 text-sky-700 dark:text-sky-300 text-xs font-bold uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>About Fun &amp; Learn</span>
+                  <span>About Technoverse Myanmar</span>
                 </div>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.08] font-display">
@@ -100,7 +100,7 @@ export default function AboutUsPage() {
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                  Fun &amp; Learn is a modern online education platform connecting students with caring, subject-expert mentors. We combine live instruction, structured curriculum, and clear student dashboards so every learner can thrive at their own pace.
+                  Technoverse Myanmar is a modern online coding, AI, and robotics education platform connecting students with caring, subject-expert mentors. We combine live instruction, structured curriculum, and clear student dashboards so every learner can thrive at their own pace.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">

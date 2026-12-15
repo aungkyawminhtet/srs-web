@@ -421,7 +421,7 @@ export default function AdminSubjectsPage() {
                           {connectedProgs.slice(0, 2).map((p) => (
                             <Link
                               key={p._id}
-                              href={`/programs/${p.slug || p._id}`}
+                              href={`/programs/${p._id}`}
                               target="_blank"
                               className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-[11px] font-semibold hover:bg-emerald-100 transition-colors"
                             >

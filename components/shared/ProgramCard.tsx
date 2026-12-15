@@ -119,7 +119,7 @@ export function ProgramCard({
     (program.iconName && iconMap[program.iconName]) ||
     inferIconFromSubject(`${subjectLabel} ${program.title || ""}`);
 
-  const programHrefId = program.slug || program._id || program.id;
+  const programHrefId = program._id || program.id || program.slug;
   const gradesLabel =
     program.grades || program.gradeLevel || program.level || "All Levels";
   const formattedGrades =

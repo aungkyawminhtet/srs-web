@@ -79,7 +79,7 @@ export function AdminSidebar() {
 
   const allManageNav = [
     { label: "Scheduling", href: "/admin/scheduling", icon: CalendarClock },
-    { label: "Learning content", href: "/admin/content", icon: Library },
+    // { label: "Learning content", href: "/admin/content", icon: Library },
     { label: "Activities & contact", href: "/admin/platform-activities", icon: Trophy },
     { label: "Attendance & progress", href: "/admin/attendance", icon: CheckSquare },
     { label: "Communications", href: "/admin/communications", icon: Mail },
@@ -117,7 +117,7 @@ export function AdminSidebar() {
             <BookOpen className="w-4 h-4 text-[#0B1E2B]" />
           </div>
           <span className="text-base font-black tracking-tight text-white font-display whitespace-nowrap">
-            fun &amp; learn
+            Technoverse
           </span>
         </Link>
         <span

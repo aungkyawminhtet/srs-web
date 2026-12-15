@@ -179,7 +179,7 @@ export default function AdminTutorDetailPage() {
                 {connectedProgs.map((prog) => (
                   <Link
                     key={prog._id}
-                    href={`/programs/${prog.slug || prog._id}`}
+                    href={`/programs/${prog._id}`}
                     target="_blank"
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-800 hover:text-[#0A5C4C] border border-slate-200 text-xs font-semibold transition-colors"
                   >

@@ -217,7 +217,7 @@ export default function TutorProfilePage() {
                         <Link
                           href={
                             matchedProg
-                              ? `/programs/${matchedProg.slug || matchedProg._id}`
+                              ? `/programs/${matchedProg._id}`
                               : "/programs"
                           }
                           className="inline-flex items-center gap-1 text-xs font-bold text-[#0A5C4C] hover:underline"

@@ -29,6 +29,12 @@ const extractId = (val: any): string => {
   return "";
 };
 
+const truncateChars = (text: string, maxChars = 25): string => {
+  const clean = text.trim();
+  if (clean.length <= maxChars) return clean;
+  return `${clean.slice(0, maxChars).trimEnd()}...`;
+};
+
 export default function InstructorCoursesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
@@ -202,8 +208,11 @@ export default function InstructorCoursesPage() {
                             <div className="font-bold text-slate-900 text-sm truncate">
                               {prog.title}
                             </div>
-                            <div className="text-[11px] text-slate-500 line-clamp-1 max-w-sm">
-                              {prog.description || "Course pathway"}
+                            <div className="text-[11px] text-slate-500 truncate max-w-xs">
+                              {truncateChars(
+                                prog.headline || prog.description || "Course pathway",
+                                25,
+                              )}
                             </div>
                           </div>
                         </div>
@@ -253,7 +262,7 @@ export default function InstructorCoursesPage() {
                       <TableCell className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
-                            href={`/programs/${prog.slug || prog._id}`}
+                            href={`/programs/${prog._id}`}
                             target="_blank"
                             className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
                             title="Open Public Page"

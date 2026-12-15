@@ -228,7 +228,7 @@ export default function CourseOutlineEditorPage() {
 
         <div className="flex items-center gap-2.5">
           <Link
-            href={`/programs/${program.slug || program._id}`}
+            href={`/programs/${program._id}`}
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:text-[#0A5C4C]"
           >

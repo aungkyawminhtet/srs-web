@@ -105,7 +105,7 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
             <BookOpen className="w-4 h-4" />
           </div>
           <span className="text-lg font-black tracking-tight text-[#0B1E2B] font-display">
-            fun &amp; learn
+            Technoverse
           </span>
         </Link>
 

@@ -59,7 +59,7 @@ export function InstructorSidebar({
             <GraduationCap className="w-4 h-4 text-emerald-300" />
           </div>
           <span className="text-sm font-black tracking-tight text-white font-display whitespace-nowrap">
-            fun &amp; learn
+            Technoverse
           </span>
         </Link>
 

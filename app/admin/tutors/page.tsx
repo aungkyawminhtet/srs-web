@@ -605,7 +605,7 @@ export default function AdminTutorsPage() {
                             {linkedProgs.slice(0, 2).map((prog) => (
                               <Link
                                 key={prog._id}
-                                href={`/programs/${prog.slug || prog._id}`}
+                                href={`/programs/${prog._id}`}
                                 target="_blank"
                                 className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#0A5C4C] border border-slate-200 text-[11px] font-semibold transition-colors"
                               >
@@ -653,14 +653,13 @@ export default function AdminTutorsPage() {
 
                       <TableCell className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setViewingTutor(tutor)}
-                            className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors cursor-pointer"
+                          <Link
+                            href={`/admin/tutors/${tutor._id}`}
+                            className="p-1.5 hover:bg-sky-50 rounded-lg text-slate-600 hover:text-sky-700 transition-colors"
                             title="View Details"
                           >
                             <Eye className="w-4 h-4" />
-                          </button>
+                          </Link>
                           <button
                             type="button"
                             onClick={() => openEditModal(tutor)}
@@ -1097,7 +1096,7 @@ export default function AdminTutorsPage() {
                     resolveTutorPrograms(viewingTutor).map((p) => (
                       <Link
                         key={p._id}
-                        href={`/programs/${p.slug || p._id}`}
+                        href={`/programs/${p._id}`}
                         target="_blank"
                         className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 hover:text-[#0A5C4C] border border-slate-200 font-semibold text-[11px]"
                       >
