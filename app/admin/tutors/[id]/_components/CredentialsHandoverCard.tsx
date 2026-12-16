@@ -17,7 +17,11 @@ export function CredentialsHandoverCard({ instructor }: CredentialsHandoverCardP
       .map((cId) => PROGRAMS.find((p) => p.id === cId)?.title || cId)
       .join(", ");
 
-    const text = `Fun & Learn - Instructor Account Handover Slip\n==========================================\nName: ${instructor.name}\nLogin URL: http://localhost:3000/login\nEmail: ${instructor.email}\nTemporary Password: ${instructor.password || "instructor123"}\nAssigned Courses: ${courseTitles}\n\nPlease sign in to check your course outlines and assignments.`;
+    const loginUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/login`
+        : "/login";
+    const text = `Technoverse Myanmar - Instructor Account Handover Slip\n==========================================\nName: ${instructor.name}\nLogin URL: ${loginUrl}\nEmail: ${instructor.email}\nTemporary Password: ${instructor.password || "instructor123"}\nAssigned Courses: ${courseTitles}\n\nPlease sign in to check your course outlines and assignments.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
