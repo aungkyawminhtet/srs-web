@@ -27,6 +27,25 @@ export async function getPlatformPosts(
   return Array.isArray(response.data?.data) ? response.data.data : [];
 }
 
+export async function getPlatformPostDetail(
+  idOrSlug: string,
+  token?: string | null
+): Promise<PlatformPostItem | null> {
+  if (!idOrSlug) return null;
+  try {
+    const response = await apiRequest(token ?? null).get<{
+      con: boolean;
+      data: PlatformPostItem;
+    }>(`/platform/posts/${encodeURIComponent(idOrSlug)}`);
+    return response.data?.data ?? null;
+  } catch {
+    const allPosts = await getPlatformPosts(undefined, token);
+    return (
+      allPosts.find((p) => p._id === idOrSlug || p.slug === idOrSlug) ?? null
+    );
+  }
+}
+
 export async function createPlatformPost(
   payload: CreatePlatformPostPayload,
   token?: string | null

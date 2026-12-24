@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getPlatformPosts,
+  getPlatformPostDetail,
   createPlatformPost,
   updatePlatformPost,
   deletePlatformPost,
@@ -23,6 +24,14 @@ export function usePlatformPostsQuery(
     queryKey: queryKeys.platform.posts(filters),
     queryFn: () => getPlatformPosts(filters),
     enabled,
+  });
+}
+
+export function usePlatformPostDetailQuery(idOrSlug: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.platform.postDetail(idOrSlug),
+    queryFn: () => getPlatformPostDetail(idOrSlug),
+    enabled: Boolean(idOrSlug) && enabled,
   });
 }
 

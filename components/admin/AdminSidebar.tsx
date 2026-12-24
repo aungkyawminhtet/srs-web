@@ -4,26 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import {
-  LayoutDashboard,
-  Calendar,
-  Users,
-  GraduationCap,
-  MessageSquare,
-  BookOpen,
-  BookMarked,
-  CreditCard,
-  BarChart3,
-  CalendarClock,
-  Library,
-  CheckSquare,
-  Mail,
-  Trophy,
-  History,
-  Settings,
-  Menu,
-  X,
-} from "lucide-react";
+import { BookOpen, Menu, X } from "lucide-react";
 import { getAuthToken, getStoredAuth } from "@/lib/api/client";
 import { useProfileQuery } from "@/hooks/api";
 import {
@@ -31,6 +12,12 @@ import {
   getStaffRoleMeta,
   isAdminWorkspaceRole,
 } from "@/lib/permissions";
+import {
+  ADMIN_BRAND_TITLE,
+  ADMIN_MANAGE_NAV,
+  ADMIN_NAV_SECTIONS,
+  ADMIN_WORKSPACE_NAV,
+} from "@/constants/admin/navigation";
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -65,33 +52,11 @@ export function AdminSidebar() {
     candidateRoles.find((r) => isAdminWorkspaceRole(r)) || "admin";
   const roleMeta = getStaffRoleMeta(activeRole);
 
-  const allWorkspaceNav = [
-    { label: "Overview", href: "/admin", icon: LayoutDashboard },
-    { label: "User management", href: "/admin/students", icon: Users },
-    { label: "Tutors", href: "/admin/tutors", icon: GraduationCap },
-    { label: "Lessons", href: "/admin/lessons", icon: Calendar },
-    { label: "Programs", href: "/admin/programs", icon: BookOpen },
-    { label: "Subjects", href: "/admin/subjects", icon: BookMarked },
-    { label: "Payments", href: "/admin/payments", icon: CreditCard },
-    { label: "Consultations", href: "/admin/consultations", icon: MessageSquare },
-    { label: "Reports", href: "/admin/reports", icon: BarChart3 },
-  ];
-
-  const allManageNav = [
-    { label: "Scheduling", href: "/admin/scheduling", icon: CalendarClock },
-    // { label: "Learning content", href: "/admin/content", icon: Library },
-    { label: "Activities & contact", href: "/admin/platform-activities", icon: Trophy },
-    { label: "Attendance & progress", href: "/admin/attendance", icon: CheckSquare },
-    { label: "Communications", href: "/admin/communications", icon: Mail },
-    { label: "Activity history", href: "/admin/activity", icon: History },
-    { label: "Settings", href: "/admin/settings", icon: Settings },
-  ];
-
-  const adminNav = allWorkspaceNav.filter((item) =>
-    canAccessAdminPath(activeRole, item.href)
+  const adminNav = ADMIN_WORKSPACE_NAV.filter((item) =>
+    canAccessAdminPath(activeRole, item.href),
   );
-  const manageNav = allManageNav.filter((item) =>
-    canAccessAdminPath(activeRole, item.href)
+  const manageNav = ADMIN_MANAGE_NAV.filter((item) =>
+    canAccessAdminPath(activeRole, item.href),
   );
 
   const isActive = (href: string) => {
@@ -117,7 +82,7 @@ export function AdminSidebar() {
             <BookOpen className="w-4 h-4 text-[#0B1E2B]" />
           </div>
           <span className="text-base font-black tracking-tight text-white font-display whitespace-nowrap">
-            Technoverse
+            {ADMIN_BRAND_TITLE}
           </span>
         </Link>
         <span
@@ -134,7 +99,7 @@ export function AdminSidebar() {
         {adminNav.length > 0 && (
           <div>
             <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400/80">
-              Workspace
+              {ADMIN_NAV_SECTIONS.workspace}
             </div>
             <div className="space-y-0.5">
               {adminNav.map((item) => {
@@ -168,7 +133,7 @@ export function AdminSidebar() {
         {manageNav.length > 0 && (
           <div>
             <div className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400/80">
-              Management
+              {ADMIN_NAV_SECTIONS.management}
             </div>
             <div className="space-y-0.5">
               {manageNav.map((item) => {

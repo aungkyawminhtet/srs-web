@@ -66,6 +66,7 @@ export const queryKeys = {
   platform: {
     all: ["platform"] as const,
     posts: (filters?: Record<string, any>) => ["platform", "posts", filters] as const,
+    postDetail: (idOrSlug: string) => ["platform", "postDetail", idOrSlug] as const,
     contact: ["platform", "contact"] as const,
   },
 };

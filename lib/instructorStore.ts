@@ -1,6 +1,5 @@
 "use client";
 
-import { PROGRAMS } from "./data";
 
 export interface Instructor {
   id: string;
@@ -477,23 +476,10 @@ export const instructorStore = {
       return memoryOutlines[courseId];
     }
 
-    const prog = PROGRAMS.find((p) => p.id === courseId);
     const outline: CourseOutlineData = {
       courseId,
-      courseTitle: prog?.title || "Assigned Course",
-      modules: (prog?.curriculumModules || []).map((m, idx) => ({
-        id: `mod-${idx + 1}`,
-        moduleNumber: idx + 1,
-        title: m.title,
-        description: m.description,
-        lessons: m.topics.map((t, lIdx) => ({
-          id: `les-${idx + 1}-${lIdx + 1}`,
-          lessonNumber: lIdx + 1,
-          title: t,
-          durationMinutes: 45,
-          objectives: [`Master ${t} core methodology`],
-        })),
-      })),
+      courseTitle: "Assigned Course",
+      modules: [],
     };
     memoryOutlines[courseId] = outline;
     return outline;

@@ -6,15 +6,11 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, BookOpen, ArrowUpRight } from "lucide-react";
 import { LocaleAndThemeControls } from "@/components/shared/HeaderPreferencesAndProfile";
-
-const NAV_ITEMS = [
-  { label: "Home", href: "/" },
-  { label: "Programs", href: "/programs" },
-  { label: "Subjects", href: "/subjects" },
-  { label: "Our tutors", href: "/tutors" },
-  { label: "Activities", href: "/activities" },
-  { label: "About us", href: "/about" },
-];
+import {
+  PUBLIC_NAV_ACTIONS,
+  PUBLIC_NAV_ITEMS,
+  SITE_BRAND,
+} from "@/constants/site";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -24,7 +20,7 @@ export function Navbar() {
     href === "/" ? pathname === "/" : pathname?.startsWith(href);
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/80 dark:bg-[#0b141d]/85 backdrop-blur-xl border-b border-sky-100/80 dark:border-slate-800/80 transition-colors">
+    <header className="sticky top-0 z-50 w-full bg-[#F8FBFF]/85 dark:bg-[#071120]/90 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-800/40 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Brand Logo */}
@@ -37,22 +33,22 @@ export function Navbar() {
               <BookOpen className="w-5 h-5" />
             </motion.div>
             <span className="text-2xl font-black tracking-tight text-slate-900 dark:text-white font-display">
-              Technoverse
+              {SITE_BRAND.name}
             </span>
           </Link>
 
           {/* Desktop Nav Links */}
           <nav className="hidden lg:flex items-center gap-1.5 text-[14px] font-semibold text-slate-600 dark:text-slate-300">
-            {NAV_ITEMS.map((item) => {
+            {PUBLIC_NAV_ITEMS.map((item) => {
               const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative px-3.5 py-2 rounded-full transition-all duration-200 ${
+                  className={`relative px-3.5 py-2 rounded-lg transition-all duration-200 ${
                     active
-                      ? "bg-sky-100/90 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-bold border border-sky-200/80 dark:border-sky-400/25"
-                      : "border border-transparent hover:bg-sky-50/80 dark:hover:bg-slate-800/60 hover:text-sky-600 dark:hover:text-sky-300"
+                      ? "bg-sky-100/90 dark:bg-[#162742] text-sky-700 dark:text-white font-bold"
+                      : "hover:bg-sky-50/80 dark:hover:bg-white/5 hover:text-sky-600 dark:hover:text-white"
                   }`}
                 >
                   <span>{item.label}</span>
@@ -66,17 +62,17 @@ export function Navbar() {
             <LocaleAndThemeControls />
             <div className="h-5 w-px bg-slate-200 dark:bg-slate-700" />
             <Link
-              href="/login"
+              href={PUBLIC_NAV_ACTIONS.login.href}
               className="text-[14px] font-semibold text-slate-700 dark:text-slate-200 hover:text-sky-600 px-3 py-2 transition-colors"
             >
-              Log in
+              {PUBLIC_NAV_ACTIONS.login.label}
             </Link>
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
-                href="/consultation"
-                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white text-[14px] font-bold px-5 py-2.5 rounded-full shadow-md shadow-sky-500/20 transition-all group"
+                href={PUBLIC_NAV_ACTIONS.consultation.href}
+                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:from-[#1D4ED8] hover:to-[#2563EB] text-white text-[13px] font-bold px-4 py-2.5 rounded-xl shadow-md shadow-blue-600/25 transition-all group"
               >
-                <span>Free consultation</span>
+                <span>{PUBLIC_NAV_ACTIONS.consultation.label}</span>
                 <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </Link>
             </motion.div>
@@ -113,7 +109,7 @@ export function Navbar() {
           >
             <div className="px-6 py-5 space-y-4">
               <nav className="flex flex-col space-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {NAV_ITEMS.map((item) => {
+                {PUBLIC_NAV_ITEMS.map((item) => {
                   const active = isActive(item.href);
                   return (
                     <Link
@@ -133,18 +129,18 @@ export function Navbar() {
               </nav>
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-2.5">
                 <Link
-                  href="/login"
+                  href={PUBLIC_NAV_ACTIONS.login.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-50 transition-colors"
                 >
-                  Log in
+                  {PUBLIC_NAV_ACTIONS.login.label}
                 </Link>
                 <Link
-                  href="/consultation"
+                  href={PUBLIC_NAV_ACTIONS.consultation.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-center py-2.5 text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-blue-600 rounded-full shadow-sm"
                 >
-                  Free consultation
+                  {PUBLIC_NAV_ACTIONS.consultation.label}
                 </Link>
               </div>
             </div>
